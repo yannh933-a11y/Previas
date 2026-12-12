@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright'); const path = require('path'
   for (let i = 0; i < 40 && await p.isDisabled('#bAdd'); i++) await p.locator('#bList .qty button:last-child:not([disabled])').first().click();
   console.log('combo:', (await p.textContent('#bCounter')).trim());
   await p.click('#bAdd'); await p.waitForTimeout(700);
-  if (await p.locator('.soup').count()) { const n = await p.evaluate(() => DADOS.caldos.minimoPorSabor || 1); for (let i = 0; i < n; i++) await p.locator('.soup .qty button:last-child').first().click(); }
+  if (await p.locator('.soup').count()) { const n = await p.evaluate(() => (DADOS.caldos && DADOS.caldos.minimoPorSabor) || 1); for (let i = 0; i < n; i++) await p.locator('.soup .qty button:last-child').first().click(); }
   await p.click('#cartFab'); await p.waitForTimeout(400);
   await p.fill('#fNome', 'Teste'); if (await p.isVisible('#fEnd')) { await p.fill('#fEnd', 'Rua Teste, 10'); await p.fill('#fBairro', 'Centro'); }
   const d = new Date(); d.setDate(d.getDate() + 4); const pad = n => String(n).padStart(2, '0');

@@ -385,3 +385,9 @@ body.compact .tabs { top: calc(60px + env(safe-area-inset-top)); box-shadow: 0 8
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Grupos de sabores e itens avulsos */
+.group-h { margin: 16px 0 6px; font: 700 13px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--orange-ink); }
+.pick-list .group-h { margin: 12px 0 2px; }
+.av-item h3 small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+.av-var { font-size: 13px; color: var(--muted); }

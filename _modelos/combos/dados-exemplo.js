@@ -9,6 +9,8 @@ window.DADOS = {
 
   loja: {
     nome: "Marmitas Fit BH",
+    responsavel: "Carol",            // nome usado na mensagem ("Olá, Carol!"); null usa o nome da loja
+    cidade: "Belo Horizonte",
     complemento: "Combos Semanais",
     frase: "Resolva sua semana com marmitas prontas",
     descricao: "Marmitas saudáveis e caseiras em BH, facilitando sua dieta diária.",
@@ -19,6 +21,12 @@ window.DADOS = {
     instagram: "marmitasfitbh.carol",     // a confirmar
     rodape: "Mais que marmitas, entregamos cuidado!"
   },
+
+  banner: { linha1: "Procurando por", destaque: "marmitas saudáveis", linha2: "em BH?" },
+  // tema: { "green-900": "#0B2E1F", ... }  // opcional: troca as cores do modelo
+  depoimentosSub: "Feedbacks reais de quem já experimentou a Marmitas Fit BH.",
+  depoimentosFrase: "Por trás de cada marmita, existe muito carinho.",
+  // avulsos: [{ nome: "Lanches", itens: [{ id: "x", nome: "...", preco: 1100, medida: "200g", variacoes: [{ nome: "500g", preco: 2300 }] }] }],
 
   /* Combos: valor de referência por marmita e preço real de cada tamanho */
   linhas: [
@@ -58,7 +66,8 @@ window.DADOS = {
     ]
   },
 
-  caldos: {
+  caldos: { // omitir para esconder a seção
+    titulo: "Caldos artesanais",
     gramas: 350,
     preco: 1680,
     minimoPorSabor: null, // a arte diz 4 e o catálogo diz 3 · a confirmar com a Carol

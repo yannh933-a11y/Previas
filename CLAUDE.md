@@ -6,6 +6,7 @@ O dono trabalha pelo celular e quer gastar poucos tokens: seja econômico.
 ## Estrutura
 - Cada cliente é uma pasta na raiz (`marmitas-fit-bh/`), publicada na Vercel em `/<pasta>/`.
 - `_modelos/combos/`: marmitas em combos com gramaturas, distribuição de sabores e caldos (modelo do site da Marmitas Fit BH). Dados em `dados.js`; `dados-exemplo.js` mostra todos os campos.
+- Campos opcionais do modelo combos (ver `dados-exemplo.js`): `tema` (cores), `banner`, `avulsos` (itens por unidade, com variações), `caldos`, `depoimentos`, `semana.maxSaboresPor10`, `semana.sabores[].grupo`, `loja.responsavel`.
 - `_modelos/cardapio/`: cardápio simples com itens, variações (tamanhos) e pedido mínimo (doces, salgados, lanches). Dados em `config.js`.
 - `ferramentas/`: `novo.sh`, `recortar.py`, `testar.js`. `_modelos`, `ferramentas` e este arquivo não vão para a Vercel (`.vercelignore`).
 - Tudo tem `noindex`: prévias não aparecem no Google.
