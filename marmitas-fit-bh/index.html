@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marmitas Fit BH · Combos Semanais</title>
+<meta name="claude:search" content="Prévia do site de pedidos da Marmitas Fit BH, marmitaria saudável de Belo Horizonte. A pessoa escolhe um combo semanal de 300g, 350g ou 400g, distribui os sabores da semana, adiciona caldos e envia o pedido pronto pelo WhatsApp. Visual verde escuro e creme, com fotos reais das marmitas, no estilo de app de delivery.">
+<meta name="description" content="Combos semanais de marmitas saudáveis e caseiras em Belo Horizonte. Monte seu pedido e envie pelo WhatsApp.">
+<meta name="theme-color" content="#0B2E1F">
+<link rel="icon" href="fotos/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#cardapio">Pular para o cardápio</a>
+<p class="previa" id="previa" hidden></p>
+
+<!-- Cabeçalho compacto (aparece ao rolar) -->
+<div class="topbar" id="topbar" aria-hidden="true">
+  <img class="topbar-logo" src="fotos/logo.png" alt="" width="36" height="36">
+  <div class="topbar-txt">
+    <strong id="tbNome"></strong>
+    <span><i class="dot" aria-hidden="true"></i><span id="tbStatus"></span></span>
+  </div>
+  <button class="round-btn" type="button" id="tbSearch" aria-label="Pesquisar" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+  </button>
+</div>
+
+<header class="hero" id="topo">
+  <div class="cover"><img src="fotos/capa.jpg" alt="" width="1200" height="701"></div>
+  <div class="store wrap">
+    <img class="store-logo" src="fotos/logo.png" alt="Logo da Marmitas Fit BH" width="88" height="88">
+    <h1 class="store-name"><span id="nome"></span> <small id="complemento"></small></h1>
+    <p class="store-desc" id="descricao"></p>
+    <div class="store-meta">
+      <span class="meta-status"><i class="dot" aria-hidden="true"></i><span id="status"></span></span>
+      <span class="meta-from" id="aPartir"></span>
+    </div>
+    <ul class="seals" id="selos"></ul>
+    <label class="search" for="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="busca" type="search" placeholder="Pesquisar combo, sabor ou caldo…" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="search-clear" id="buscaLimpar" aria-label="Limpar busca" hidden>×</button>
+    </label>
+  </div>
+</header>
+
+<section class="banner wrap" aria-label="Destaque">
+  <div class="banner-card">
+    <img src="fotos/banner.jpg" alt="Penne à bolonhesa da Marmitas Fit BH" width="1200" height="701">
+    <div class="banner-txt">
+      <p class="banner-1">Procurando por</p>
+      <p class="banner-2"><span>marmitas saudáveis</span></p>
+      <p class="banner-1">em BH?</p>
+      <a class="banner-btn" href="#combos">Ver combos</a>
+    </div>
+  </div>
+</section>
+
+<section class="photos" aria-label="Fotos das marmitas">
+  <div class="photos-track" id="fotos" tabindex="0"></div>
+  <div class="photos-dots" id="fotosDots" aria-hidden="true"></div>
+</section>
+
+<nav class="tabs" id="tabs" aria-label="Seções do cardápio">
+  <div class="tabs-row wrap">
+    <a class="tab-all" href="#topo" aria-label="Voltar ao início">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="3.25"/></svg>
+    </a>
+    <a class="tab" href="#combos">Combos</a>
+    <a class="tab" href="#semana">Cardápio da Semana</a>
+    <a class="tab" href="#caldos">Caldos</a>
+    <a class="tab" href="#depoimentos">Depoimentos</a>
+    <a class="tab" href="#info">Info</a>
+  </div>
+</nav>
+
+<main id="cardapio" class="wrap" tabindex="-1">
+  <p class="empty-search" id="semResultado" hidden>Nada encontrado para "<span id="termo"></span>". <button type="button" id="limpar2">Limpar busca</button></p>
+
+  <section class="sec" id="combos" aria-labelledby="t-combos">
+    <h2 class="sec-title" id="t-combos">Combos</h2>
+    <p class="sec-sub">Escolha a gramatura e o tamanho. Quanto maior o combo, maior o desconto.</p>
+    <div class="cards" id="listaCombos"></div>
+    <p class="pix-note" id="avisoPix"></p>
+  </section>
+
+  <section class="sec" id="semana" aria-labelledby="t-semana">
+    <h2 class="sec-title" id="t-semana"></h2>
+    <p class="sec-sub" id="semanaNota"></p>
+    <ul class="flavors" id="listaSabores"></ul>
+  </section>
+
+  <section class="sec" id="caldos" aria-labelledby="t-caldos">
+    <h2 class="sec-title" id="t-caldos">Caldos artesanais</h2>
+    <p class="sec-sub" id="caldosSub"></p>
+    <ul class="soups" id="listaCaldos"></ul>
+  </section>
+
+  <section class="sec" id="depoimentos" aria-labelledby="t-dep">
+    <h2 class="sec-title" id="t-dep">O que nossos clientes estão falando?</h2>
+    <p class="sec-sub">Feedbacks reais de quem já experimentou a Marmitas Fit BH.</p>
+    <div class="quotes" id="listaDep"></div>
+    <p class="love">Por trás de cada marmita, existe muito carinho.</p>
+  </section>
+
+  <section class="sec" id="info" aria-labelledby="t-info">
+    <h2 class="sec-title" id="t-info">Informações</h2>
+    <h3 class="info-h">Formas de pagamento</h3>
+    <ul class="pay-list" id="listaPag"></ul>
+    <dl class="info-list" id="listaInfo"></dl>
+  </section>
+</main>
+
+<footer class="foot">
+  <img src="fotos/logo.png" alt="" width="56" height="56">
+  <p class="foot-script" id="rodape"></p>
+  <p class="foot-links"><a id="igLink" target="_blank" rel="noopener"></a> · <a id="waLink" target="_blank" rel="noopener">WhatsApp</a></p>
+  <p class="foot-small">Belo Horizonte · Pedido confirmado pela Carol no WhatsApp</p>
+</footer>
+
+<!-- Menu inferior -->
+<nav class="dock" aria-label="Atalhos">
+  <div class="dock-pill">
+    <a href="#combos" class="dock-item is-on" id="dockMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-1.7 0-3 2.2-3 5s1.3 4 3 4v9"/></svg>Cardápio</a>
+    <button type="button" class="dock-item" id="dockPedido"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Pedido</button>
+    <a class="dock-item" id="dockWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.2 4.1 4.6 4.8l1.2-1.2 1.8.9c-.3 1.2-1.3 1.8-2.4 1.6-3-.5-5.5-3-6-6-.2-1.1.4-2.1 1.6-2.4l.9 1.8z"/></svg>WhatsApp</a>
+    <a href="#info" class="dock-item"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg>Info</a>
+  </div>
+  <button type="button" class="cart-fab" id="cartFab" aria-label="Abrir pedido">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.2 10.5h10.2L20 7.5H6.3"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/></svg>
+    <span class="cart-badge" id="cartBadge" hidden>0</span>
+  </button>
+</nav>
+
+<!-- Montar combo -->
+<dialog class="sheet" id="builder" aria-labelledby="bTitle">
+  <div class="sheet-in">
+    <header class="sheet-head">
+      <div><p class="sheet-kicker" id="bKicker"></p><h2 id="bTitle"></h2></div>
+      <button type="button" class="x-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <div class="sizes" id="bSizes" role="radiogroup" aria-label="Tamanho do combo"></div>
+      <div class="b-price" id="bPrice"></div>
+      <div class="b-counter" id="bCounter" aria-live="polite"></div>
+      <label class="carol-pick" id="bCarolWrap"><input type="checkbox" id="bCarol"><span>A Carol escolhe os sabores para mim</span></label>
+      <ul class="pick-list" id="bList"></ul>
+      <label class="b-obs" for="bObs">Observação do combo <span>(opcional)</span></label>
+      <textarea id="bObs" rows="2" maxlength="200" placeholder="Ex.: sem cebola, se possível"></textarea>
+    </div>
+    <footer class="sheet-foot">
+      <button type="button" class="main-btn" id="bAdd" disabled>Adicionar combo</button>
+      <p class="b-hint" id="bHint"></p>
+    </footer>
+  </div>
+</dialog>
+
+<!-- Pedido -->
+<dialog class="sheet" id="cart" aria-labelledby="cTitle">
+  <form class="sheet-in" id="orderForm" novalidate>
+    <header class="sheet-head">
+      <div><p class="sheet-kicker">Marmitas Fit BH</p><h2 id="cTitle">Seu pedido</h2></div>
+      <button type="button" class="x-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="sheet-body">
+      <div class="cart-empty" id="cEmpty">
+        <p>Seu pedido está vazio.</p>
+        <button type="button" class="ghost-btn" id="cGoCombos">Ver combos</button>
+      </div>
+      <div id="cFull">
+        <ul class="lines" id="cLines"></ul>
+        <dl class="sums" id="cSums"></dl>
+        <p class="pix-note small" id="cPix"></p>
+
+        <h3 class="form-h">Seus dados</h3>
+        <div class="field">
+          <label for="fNome">Nome</label>
+          <input id="fNome" name="nome" type="text" autocomplete="name" maxlength="60">
+          <p class="err" data-for="fNome"></p>
+        </div>
+        <fieldset class="field" id="fModoWrap">
+          <legend>Entrega ou retirada</legend>
+          <div class="chips" id="fModo"></div>
+        </fieldset>
+        <div id="addrBox">
+          <div class="field">
+            <label for="fEnd">Endereço</label>
+            <input id="fEnd" name="endereco" type="text" autocomplete="street-address" placeholder="Rua e número" maxlength="120">
+            <p class="err" data-for="fEnd"></p>
+          </div>
+          <div class="field two">
+            <div>
+              <label for="fBairro">Bairro</label>
+              <input id="fBairro" name="bairro" type="text" maxlength="60">
+              <p class="err" data-for="fBairro"></p>
+            </div>
+            <div>
+              <label for="fComp">Complemento <span class="opt">(opcional)</span></label>
+              <input id="fComp" name="complemento" type="text" maxlength="80" placeholder="Apto, referência">
+            </div>
+          </div>
+        </div>
+        <p class="hint" id="retiradaInfo" hidden>Endereço e horário de retirada: a Carol confirma no WhatsApp.</p>
+        <div class="field">
+          <label for="fData">Data de entrega desejada</label>
+          <input id="fData" name="data" type="date">
+          <p class="err" data-for="fData"></p>
+        </div>
+        <fieldset class="field">
+          <legend>Pagamento</legend>
+          <div class="chips" id="fPag"></div>
+          <p class="hint" id="pagNota"></p>
+        </fieldset>
+        <div class="field">
+          <label for="fObs">Observações <span class="opt">(opcional)</span></label>
+          <textarea id="fObs" name="obs" rows="2" maxlength="300"></textarea>
+        </div>
+      </div>
+    </div>
+    <footer class="sheet-foot" id="cFoot">
+      <button type="submit" class="main-btn wa" id="cSend">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>
+        Enviar pedido pelo WhatsApp
+      </button>
+      <a class="wa-fallback" id="waFallback" target="_blank" rel="noopener" hidden>O WhatsApp não abriu? Toque aqui</a>
+      <button type="button" class="link-btn" id="cClear">Limpar pedido</button>
+    </footer>
+  </form>
+</dialog>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

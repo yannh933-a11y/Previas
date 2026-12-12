@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cardápio</title>
+<meta name="claude:search" content="Cardápio online de uma doceria fictícia com pedido pelo WhatsApp. A pessoa escolhe docinhos e bolos, ajusta quantidades, informa entrega ou retirada e pagamento, e a mensagem do pedido sai pronta. Visual de cardápio impresso em papel claro, com títulos em serifa e preços com pontilhado.">
+<meta name="description" content="Cardápio online com pedido direto pelo WhatsApp.">
+<meta name="theme-color" content="#F5EEE3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23A8322A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#menu">Pular para o cardápio</a>
+
+<p class="demo-bar" id="demoBar" hidden>Demonstração · dados fictícios</p>
+
+<div class="layout">
+  <header class="hero" id="hero">
+    <p class="eyebrow">Cardápio</p>
+    <h1 class="brand" id="brandName"></h1>
+    <p class="lede" id="brandDesc"></p>
+
+    <div class="status" id="status" role="status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="statusText"></span>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Onde</dt><dd id="factCity"></dd></div>
+      <div><dt>Pedido</dt><dd id="factOrder"></dd></div>
+    </dl>
+
+    <p class="notice" id="notice" hidden></p>
+
+    <details class="hours" id="hoursBox">
+      <summary>Horários</summary>
+      <table id="hoursTable"><tbody></tbody></table>
+    </details>
+
+    <p class="ig" id="igWrap" hidden><a id="igLink" target="_blank" rel="noopener"></a></p>
+  </header>
+
+  <div class="menu-col">
+    <nav class="cats" id="cats" aria-label="Categorias">
+      <ul id="catList"></ul>
+    </nav>
+
+    <main id="menu" tabindex="-1">
+      <noscript><p class="empty">Ative o JavaScript para ver o cardápio e fazer o pedido.</p></noscript>
+    </main>
+
+    <footer class="foot">
+      <p id="footName"></p>
+      <p class="foot-small">Pedido enviado pelo WhatsApp. O pagamento é combinado direto com a loja.</p>
+    </footer>
+  </div>
+</div>
+
+<!-- Barra do pedido -->
+<div class="bag-bar" id="bagBar" aria-hidden="true">
+  <button class="bag-btn" id="bagOpen" type="button" tabindex="-1">
+    <span class="bag-count" id="bagCount">0</span>
+    <span class="bag-label">Ver pedido</span>
+    <span class="bag-total" id="bagTotal">R$ 0,00</span>
+  </button>
+</div>
+
+<!-- Folha do pedido -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <form class="sheet-inner" id="orderForm" novalidate>
+    <header class="sheet-head">
+      <h2 id="sheetTitle">Seu pedido</h2>
+      <button class="icon-btn" type="button" id="sheetClose" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="sheet-body">
+      <ul class="lines" id="lines"></ul>
+      <p class="empty" id="linesEmpty" hidden>Seu pedido está vazio.</p>
+
+      <dl class="sums" id="sums">
+        <div><dt>Subtotal</dt><dd id="sumSub"></dd></div>
+        <div id="sumFeeRow"><dt>Entrega</dt><dd id="sumFee"></dd></div>
+        <div class="sum-total"><dt>Total</dt><dd id="sumTotal"></dd></div>
+      </dl>
+      <p class="min-warn" id="minWarn" hidden></p>
+
+      <fieldset class="field" id="modeField">
+        <legend>Como você quer receber?</legend>
+        <div class="chips" id="modeChips"></div>
+      </fieldset>
+
+      <div class="field" id="addrField" hidden>
+        <label for="fAddr">Endereço de entrega</label>
+        <textarea id="fAddr" name="endereco" rows="2" autocomplete="street-address" placeholder="Rua, número, bairro e referência"></textarea>
+      </div>
+      <p class="pickup" id="pickupInfo" hidden></p>
+
+      <div class="field">
+        <label for="fName">Seu nome</label>
+        <input id="fName" name="nome" type="text" autocomplete="name" maxlength="60" required>
+      </div>
+
+      <fieldset class="field">
+        <legend>Pagamento</legend>
+        <div class="chips" id="payChips"></div>
+      </fieldset>
+
+      <div class="field" id="changeField" hidden>
+        <label for="fChange">Troco para quanto? <span class="opt">(opcional)</span></label>
+        <input id="fChange" name="troco" type="text" inputmode="decimal" placeholder="Ex.: 50" maxlength="10">
+      </div>
+
+      <div class="field">
+        <label for="fNote">Observação <span class="opt">(opcional)</span></label>
+        <textarea id="fNote" name="obs" rows="2" maxlength="300" placeholder="Sabores da caixa, horário, sem lactose..."></textarea>
+      </div>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+    </div>
+
+    <footer class="sheet-foot">
+      <button class="send-btn" type="submit" id="sendBtn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.5 1.5.6 2 .7 2.7.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>
+        <span>Enviar pedido pelo WhatsApp</span>
+      </button>
+      <a class="wa-fallback" id="waFallback" href="#" target="_blank" rel="noopener" hidden>O WhatsApp não abriu? Toque aqui</a>
+      <button class="link-btn" type="button" id="clearBtn">Limpar pedido</button>
+    </footer>
+  </form>
+</dialog>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
