@@ -32,13 +32,18 @@ local function rotulo(pai: Instance, tam: UDim2, pos: UDim2, texto: string, tamL
 	l.Size = tam
 	l.Position = pos
 	l.Text = texto
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.GothamBold
 	l.TextSize = tamLetra
 	l.TextColor3 = cor
 	l.TextStrokeTransparency = 0.4
 	l.Parent = pai
 	return l
 end
+
+local SIMBOLO: { [string]: { any } } = {
+	sangra = { "🩸", Color3.fromRGB(255, 70, 90) }, queima = { "🔥", Color3.fromRGB(255, 140, 50) }, lento = { "❄️", Color3.fromRGB(140, 210, 255) },
+	atordoa = { "💫", Color3.fromRGB(255, 230, 120) }, fraco = { "🎯", Color3.fromRGB(230, 170, 255) },
+}
 
 local function novo(p: BasePart)
 	local id = tonumber(p.Name)
@@ -87,6 +92,23 @@ local function novo(p: BasePart)
 			Efeitos.som("grave", 0.7, p.Position)
 			Efeitos.clarao(p.Position + V3(0, 3 * def.escala, 0), 3 * def.escala, def.cor2, 0.4)
 		end
+	end)
+	-- estado: símbolo acima do monstro
+	local simb = rotulo(g, UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, -22), "", 18, Color3.new(1, 1, 1))
+	local vez = 0
+	p:GetAttributeChangedSignal("Estado"):Connect(function()
+		local a = p:GetAttribute("Estado")
+		if type(a) ~= "string" then return end
+		local q = string.split(a, ":")
+		local S = SIMBOLO[q[1]]
+		if not S then return end
+		vez += 1
+		local minha = vez
+		simb.Text = S[1]
+		if b.visivel and q[1] == "atordoa" then Efeitos.numero(b.cf.Position + V3(0, 5 * def.escala, 0), "Atordoado", S[2], false) end
+		task.delay(tonumber(q[2]) or 1, function()
+			if vez == minha then simb.Text = "" end
+		end)
 	end)
 	p:GetAttributeChangedSignal("Vida"):Connect(function()
 		local v, m = p:GetAttribute("Vida") :: number, p:GetAttribute("VidaMax") :: number

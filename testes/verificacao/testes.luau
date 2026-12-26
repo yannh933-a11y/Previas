@@ -38,11 +38,31 @@ do
 	for _, a in Config.Acampamentos do if Mapa.altura(a.x, a.z) < 5 then seco = false end end
 	teste("acampamentos fora da água", seco)
 	local ing = 0
-	for r = 0, 620, 4 do for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 }, { 0, 1 } } do
-		local a, b = Mapa.altura(d[1] * r, d[2] * r), Mapa.altura(d[1] * (r + 4), d[2] * (r + 4))
+	for r = 0, 1090, 4 do for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 }, { 0, 1 } } do
+		local function p(q) local c = Mapa.curva(q) return if d[1] == 0 then Mapa.altura(c, d[2] * q) else Mapa.altura(d[1] * q, c) end
+		local a, b = p(r), p(r + 4)
 		ing = math.max(ing, math.abs(a - b) / 4)
 	end end
 	teste("estradas dão para subir andando", ing < 1.6, string.format("maior inclinação %.2f", ing))
+	teste("mapa pelo menos 3 vezes maior que o primeiro", (Mapa.RAIO / 860) ^ 2 >= 3, string.format("%.2fx a área", (Mapa.RAIO / 860) ^ 2))
+	local bons, total = true, 0
+	local FORMAS = { cone = 1, area = 1, frente = 1, linha = 1, avanco = 1, projetil = 1, chuva = 1, buff = 1 }
+	local CL = F.reqC(P.client.Personagem).CLIPES
+	for _, r in Config.Racas do
+		local l = Config.Poderes[r.id]
+		if #l < 6 or l[6].nome ~= r.ult then bons = false print("  poderes de " .. r.id) end
+		for i, p in l do
+			total += 1
+			local impacto = false
+			for _, q in CL[p.clipe].q do if q.e == "rapido" and math.abs(q.t - p.atraso) < 0.03 then impacto = true end end
+			if p.clipe == "giro" then impacto = true end
+			if not FORMAS[p.forma] or p.nivel ~= Config.NIVEIS_PODER[i] or p.trava < 0.25 or p.trava > 0.45 or not impacto or (p.contra ~= "" and not Config.STATUS[p.contra]) then bons = false print("  poder ruim: " .. r.id .. " " .. p.nome) end
+		end
+	end
+	teste("6 poderes por raça, trava de 0,25 a 0,45 s e dano no quadro de impacto", bons and total == 60, total)
+	local secos = true
+	for _, l in { Config.Pedras, Config.Baus } do for _, q in l do if Mapa.altura(q.x, q.z) < 4 then secos = false print("  na água", q.x, q.z) end end end
+	teste("pedras de viagem e baús em terra firme", secos)
 	local R = F.reqC(P.client.Roleta)
 	local certo = true
 	for i = 1, 20 do for _, f in { -1, 0, 1 } do if R.fatiaNoTopo(R.anguloFinal(i, f, 7)) ~= i then certo = false end end end
@@ -66,6 +86,14 @@ task.spawn(function() F.reqS(P.server.Main) end)
 andar(3, false)
 teste("mundo construído", workspace:GetAttribute("Pronto") == true, `{F.quantas() - base} objetos, {math.floor(F.voxels / 1e5) / 10} milhões de voxels`)
 local Fichas, Inimigos = F.reqS(P.server.Fichas), F.reqS(P.server.Inimigos)
+do
+	local menor, quem = math.huge, ""
+	for a, x in Inimigos.vivos do for b, y in Inimigos.vivos do
+		local d = (x.pos - y.pos).Magnitude
+		if a < b and d < menor then menor, quem = d, x.def.nome end
+	end end
+	teste("monstros nascem espaçados", menor > 32, string.format("mais próximos: %.0f studs (%s)", menor, quem))
+end
 
 F.dsFalha = 1 -- a primeira leitura falha de propósito
 local bot = F.entrar(1)
@@ -234,6 +262,62 @@ teste("campanha inteira concluída como " .. raca, completa, `{math.floor((F.tem
 
 ---------------------------------------------------------------- giros, segurança e salvamento
 if completa then
+	-- trava de lançamento: parado, sem esquiva, e depois solta
+	F.Players.LocalPlayer.Character.Humanoid.Health = 1e9
+	local r, h = corpo()
+	andar(8, false)
+	mandar("habilidade", 1)
+	andar(0.05, false)
+	local parado, inv0 = h.WalkSpeed, Fichas.invencivel[bot] or 0
+	mandar("esquiva")
+	andar(0.05, false)
+	teste("poder prende o jogador e bloqueia a esquiva", parado == 0 and (Fichas.invencivel[bot] or 0) == inv0)
+	andar(0.6, false)
+	teste("jogador é solto depois da trava", h.WalkSpeed > 10, h.WalkSpeed)
+	-- barra
+	mandar("equipar", { slot = 1, i = 6 }) andar(0.2)
+	local b = Regras.barra(f.slots, f.raca)
+	teste("equipar troca o poder da barra", b[1] == 6 and f.nivel >= 24)
+	mandar("equipar", { slot = 9, i = 1 }) mandar("equipar", { slot = 1, i = 99 }) mandar("equipar", { slot = 1.5, i = 1 }) mandar("equipar", "x") andar(0.2)
+	teste("barra recusa pedido inválido", Regras.barra(f.slots, f.raca)[1] == 6)
+	-- os 60 poderes, com efeitos no cliente
+	local antesErros, raca0, usados = #F.erros, f.raca, 0
+	for _, rc in Config.Racas do
+		f.raca = rc.id
+		Fichas.aplicar(bot, true)
+		andar(0.3)
+		ir(0, -418)
+		for i = 1, 6 do
+			mandar("equipar", { slot = 1 + i % 3, i = i })
+			andar(0.1)
+			local e = nil
+			while not e do
+				for _, x in Inimigos.vivos do if x.def.id == "gosma" then e = x end end
+				if not e then andar(1, false) end
+			end
+			local v0 = if e then e.vida else 0
+			corpo().CFrame = CFrame.lookAt(e.pos + Vector3.new(0, 3, 7), e.pos + Vector3.new(0, 3, 0))
+			mandar("habilidade", 1 + i % 3)
+			andar(2.2)
+			local p = Config.Poderes[rc.id][i]
+			if e.morto or e.vida < v0 or p.forma == "buff" then usados += 1 else print("  sem dano: " .. rc.id .. " " .. p.nome) end
+		end
+	end
+	teste("os 60 poderes funcionam, com efeitos", usados == 60 and #F.erros == antesErros, usados)
+	f.raca = raca0
+	Fichas.aplicar(bot, true)
+	F.reqC(P.client.Interface).npc("poderes") andar(0.3)
+	teste("menu de poderes abre", F.reqC(P.client.Interface).npcAberto == "poderes")
+	F.reqC(P.client.Interface).fechar()
+	-- viagem
+	mandar("viajar", "gelo") andar(0.3)
+	local longe = corpo().Position
+	ir(22, -52)
+	mandar("viajar", "gelo") andar(0.3)
+	teste("só viaja para pedra liberada", (corpo().Position - Mapa.chao(22, -52)).Magnitude < 30)
+	f.pedras.gelo = true
+	mandar("viajar", "gelo") andar(0.3)
+	teste("viagem rápida funciona", (corpo().Position - Mapa.chao(-640, 40)).Magnitude < 30)
 	falar("mira")
 	local g0, r0 = f.giros, f.raca
 	mandar("girar")

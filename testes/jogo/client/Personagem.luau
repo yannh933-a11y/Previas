@@ -14,58 +14,91 @@ type Quadro = { t: number, j: { [string]: { number } }, e: string? }
 type Clipe = { dur: number, entra: number, sai: number, q: { Quadro } }
 
 -- Ângulos em graus {x, y, z}. Braço: x sobe para a frente, z abre para o lado. e = "rapido" marca o golpe.
+-- "Sobe" desloca o quadril {altura, frente}: dá salto, agachamento e peso ao golpe.
 local CLIPES: { [string]: Clipe } = {
-	ataque1 = { dur = 0.42, entra = 0.04, sai = 0.14, q = {
-		{ t = 0.07, j = { RightShoulder = { 100, 0, 68 }, RightElbow = { 48, 0, 0 }, LeftShoulder = { 22, 0, -26 }, Waist = { 5, -42, 0 }, Neck = { 0, 28, 0 }, RightHip = { -14, 0, 4 }, LeftHip = { 20, 0, -4 }, LeftKnee = { -22, 0, 0 } } },
-		{ t = 0.16, e = "rapido", j = { RightShoulder = { 86, 0, -62 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { -32, 0, -30 }, Waist = { -11, 48, 0 }, Neck = { 4, -30, 0 }, RightHip = { 26, 0, 4 }, LeftHip = { -20, 0, -4 }, RightKnee = { -28, 0, 0 } } },
-		{ t = 0.26, j = { RightShoulder = { 78, 0, -70 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { -26, 0, -26 }, Waist = { -9, 53, 0 }, Neck = { 4, -32, 0 }, RightHip = { 24, 0, 4 }, LeftHip = { -17, 0, -4 }, RightKnee = { -26, 0, 0 } } },
+	ataque1 = { dur = 0.52, entra = 0.05, sai = 0.17, q = {
+		{ t = 0.1, j = { RightShoulder = { 108, 0, 82 }, RightElbow = { 62, 0, 0 }, LeftShoulder = { 34, 0, -20 }, LeftElbow = { 40, 0, 0 }, Waist = { 8, -58, 0 }, Neck = { 2, 40, 0 }, Root = { 0, -14, 0 }, RightHip = { -22, 0, 6 }, LeftHip = { 34, 0, -4 }, LeftKnee = { -38, 0, 0 }, RightKnee = { -14, 0, 0 }, Sobe = { -0.22, 0.18, 0 } } },
+		{ t = 0.17, e = "rapido", j = { RightShoulder = { 84, 0, -58 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { -42, 0, -34 }, LeftElbow = { 24, 0, 0 }, Waist = { -16, 56, 0 }, Neck = { 6, -36, 0 }, Root = { -4, 16, 0 }, RightHip = { 40, 0, 5 }, LeftHip = { -28, 0, -5 }, RightKnee = { -44, 0, 0 }, LeftKnee = { -8, 0, 0 }, Sobe = { -0.36, -0.5, 0 } } },
+		{ t = 0.26, j = { RightShoulder = { 74, 0, -76 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { -36, 0, -30 }, LeftElbow = { 28, 0, 0 }, Waist = { -15, 64, 0 }, Neck = { 7, -40, 0 }, Root = { -4, 18, 0 }, RightHip = { 39, 0, 5 }, LeftHip = { -27, 0, -5 }, RightKnee = { -44, 0, 0 }, LeftKnee = { -8, 0, 0 }, Sobe = { -0.38, -0.54, 0 } } },
+		{ t = 0.38, j = { RightShoulder = { 48, 0, -30 }, RightElbow = { 34, 0, 0 }, LeftShoulder = { -8, 0, -16 }, LeftElbow = { 26, 0, 0 }, Waist = { -6, 24, 0 }, Neck = { 3, -14, 0 }, RightHip = { 20, 0, 0 }, LeftHip = { -8, 0, 0 }, RightKnee = { -24, 0, 0 }, LeftKnee = { -8, 0, 0 }, Sobe = { -0.16, -0.2, 0 } } },
 	} },
-	ataque2 = { dur = 0.42, entra = 0.04, sai = 0.14, q = {
-		{ t = 0.06, j = { RightShoulder = { 98, 0, -72 }, RightElbow = { 42, 0, 0 }, LeftShoulder = { -30, 0, -22 }, Waist = { 0, 50, 0 }, Neck = { 0, -30, 0 }, RightHip = { 18, 0, 3 }, LeftHip = { -12, 0, -3 } } },
-		{ t = 0.15, e = "rapido", j = { RightShoulder = { 74, 0, 64 }, RightElbow = { 5, 0, 0 }, LeftShoulder = { 32, 0, -34 }, Waist = { -8, -38, 0 }, Neck = { 3, 28, 0 }, RightHip = { -18, 0, 3 }, LeftHip = { 28, 0, -3 }, LeftKnee = { -30, 0, 0 } } },
-		{ t = 0.26, j = { RightShoulder = { 70, 0, 74 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { 26, 0, -30 }, Waist = { -7, -43, 0 }, Neck = { 3, 30, 0 }, RightHip = { -15, 0, 3 }, LeftHip = { 25, 0, -3 }, LeftKnee = { -27, 0, 0 } } },
+	ataque2 = { dur = 0.52, entra = 0.05, sai = 0.17, q = {
+		{ t = 0.1, j = { RightShoulder = { 96, 0, -88 }, RightElbow = { 54, 0, 0 }, LeftShoulder = { -38, 0, -20 }, LeftElbow = { 30, 0, 0 }, Waist = { 4, 66, 0 }, Neck = { 2, -42, 0 }, Root = { 0, 16, 0 }, RightHip = { 30, 0, 4 }, LeftHip = { -20, 0, -4 }, RightKnee = { -36, 0, 0 }, Sobe = { -0.24, 0.12, 0 } } },
+		{ t = 0.17, e = "rapido", j = { RightShoulder = { 78, 0, 70 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 44, 0, -46 }, LeftElbow = { 34, 0, 0 }, Waist = { -12, -48, 0 }, Neck = { 4, 34, 0 }, Root = { -3, -16, 0 }, RightHip = { -28, 0, 5 }, LeftHip = { 42, 0, -5 }, LeftKnee = { -46, 0, 0 }, Sobe = { -0.34, -0.52, 0 } } },
+		{ t = 0.26, j = { RightShoulder = { 70, 0, 88 }, RightElbow = { 14, 0, 0 }, LeftShoulder = { 36, 0, -40 }, LeftElbow = { 38, 0, 0 }, Waist = { -11, -56, 0 }, Neck = { 4, 38, 0 }, Root = { -3, -18, 0 }, RightHip = { -27, 0, 5 }, LeftHip = { 41, 0, -5 }, LeftKnee = { -46, 0, 0 }, Sobe = { -0.36, -0.55, 0 } } },
+		{ t = 0.38, j = { RightShoulder = { 44, 0, 40 }, RightElbow = { 32, 0, 0 }, LeftShoulder = { 16, 0, -18 }, Waist = { -5, -20, 0 }, Neck = { 2, 14, 0 }, RightHip = { -8, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -24, 0, 0 }, Sobe = { -0.15, -0.2, 0 } } },
 	} },
-	ataque3 = { dur = 0.62, entra = 0.05, sai = 0.2, q = {
-		{ t = 0.1, j = { RightShoulder = { 188, 0, 8 }, RightElbow = { 44, 0, 0 }, LeftShoulder = { 176, 0, -14 }, LeftElbow = { 50, 0, 0 }, Waist = { 24, -12, 0 }, Neck = { 12, 0, 0 }, Root = { 6, 0, 0 }, RightHip = { -24, 0, 0 }, LeftHip = { 34, 0, 0 }, LeftKnee = { -52, 0, 0 } } },
-		{ t = 0.2, e = "rapido", j = { RightShoulder = { 95, 0, -8 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 90, 0, 14 }, LeftElbow = { 10, 0, 0 }, Waist = { -46, 8, 0 }, Neck = { 26, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 52, 0, 0 }, RightKnee = { -56, 0, 0 }, LeftHip = { -18, 0, 0 }, LeftKnee = { -22, 0, 0 } } },
-		{ t = 0.4, j = { RightShoulder = { 90, 0, -8 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 84, 0, 14 }, LeftElbow = { 14, 0, 0 }, Waist = { -50, 8, 0 }, Neck = { 30, 0, 0 }, Root = { -10, 0, 0 }, RightHip = { 55, 0, 0 }, RightKnee = { -60, 0, 0 }, LeftHip = { -18, 0, 0 }, LeftKnee = { -25, 0, 0 } } },
+	ataque3 = { dur = 0.86, entra = 0.06, sai = 0.26, q = {
+		{ t = 0.13, j = { RightShoulder = { 168, 0, 20 }, RightElbow = { 66, 0, 0 }, LeftShoulder = { 160, 0, -24 }, LeftElbow = { 70, 0, 0 }, Waist = { 30, -14, 0 }, Neck = { 16, 0, 0 }, Root = { 10, 0, 0 }, RightHip = { -26, 0, 0 }, LeftHip = { 58, 0, 0 }, LeftKnee = { -86, 0, 0 }, RightKnee = { -14, 0, 0 }, Sobe = { 0.35, 0.3, 0 } } },
+		{ t = 0.18, j = { RightShoulder = { 186, 0, 16 }, RightElbow = { 52, 0, 0 }, LeftShoulder = { 178, 0, -20 }, LeftElbow = { 58, 0, 0 }, Waist = { 34, -14, 0 }, Neck = { 18, 0, 0 }, Root = { 12, 0, 0 }, RightHip = { -24, 0, 0 }, LeftHip = { 66, 0, 0 }, LeftKnee = { -94, 0, 0 }, RightKnee = { -10, 0, 0 }, Sobe = { 0.6, 0.2, 0 } } },
+		{ t = 0.27, e = "rapido", j = { RightShoulder = { 136, 0, -10 }, RightElbow = { 2, 0, 0 }, LeftShoulder = { 128, 0, 14 }, LeftElbow = { 8, 0, 0 }, Waist = { -56, 8, 0 }, Neck = { 34, 0, 0 }, Root = { -14, 0, 0 }, RightHip = { 66, 0, 0 }, RightKnee = { -78, 0, 0 }, LeftHip = { -22, 0, 0 }, LeftKnee = { -34, 0, 0 }, Sobe = { -0.85, -0.7, 0 } } },
+		{ t = 0.5, j = { RightShoulder = { 132, 0, -10 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 124, 0, 14 }, LeftElbow = { 14, 0, 0 }, Waist = { -60, 8, 0 }, Neck = { 38, 0, 0 }, Root = { -14, 0, 0 }, RightHip = { 68, 0, 0 }, RightKnee = { -82, 0, 0 }, LeftHip = { -22, 0, 0 }, LeftKnee = { -36, 0, 0 }, Sobe = { -0.92, -0.72, 0 } } },
+		{ t = 0.7, j = { RightShoulder = { 40, 0, 8 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 24, 0, -8 }, LeftElbow = { 28, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 12, 0, 0 }, RightHip = { 28, 0, 0 }, RightKnee = { -36, 0, 0 }, LeftHip = { -6, 0, 0 }, LeftKnee = { -16, 0, 0 }, Sobe = { -0.3, -0.25, 0 } } },
 	} },
-	giro = { dur = 0.75, entra = 0.05, sai = 0.18, q = {
-		{ t = 0.1, j = { Root = { 0, -50, 0 }, RightShoulder = { 70, 0, 80 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 60, 0, -60 }, Waist = { -8, -30, 0 }, RightHip = { 20, 0, 10 }, LeftHip = { 20, 0, -10 }, RightKnee = { -40, 0, 0 }, LeftKnee = { -40, 0, 0 } } },
-		{ t = 0.5, j = { Root = { 0, 720, 0 }, RightShoulder = { 88, 0, 88 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { 88, 0, -88 }, Waist = { -8, 12, 0 }, RightHip = { 24, 0, 16 }, LeftHip = { -14, 0, -16 }, RightKnee = { -34, 0, 0 }, LeftKnee = { -12, 0, 0 } } },
-		{ t = 0.62, j = { Root = { 0, 720, 0 }, RightShoulder = { 60, 0, 70 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { -30, 0, -40 }, Waist = { -16, -20, 0 }, RightHip = { 40, 0, 8 }, LeftHip = { -20, 0, -8 }, RightKnee = { -48, 0, 0 }, LeftKnee = { -20, 0, 0 } } },
+	garra = { dur = 0.72, entra = 0.05, sai = 0.22, q = {
+		{ t = 0.14, j = { RightShoulder = { 118, 0, 98 }, RightElbow = { 84, 0, 0 }, LeftShoulder = { 112, 0, -98 }, LeftElbow = { 84, 0, 0 }, Waist = { 26, -20, 0 }, Neck = { 8, 12, 0 }, Root = { 8, 0, 0 }, RightHip = { -18, 0, 8 }, LeftHip = { 48, 0, -8 }, LeftKnee = { -62, 0, 0 }, Sobe = { -0.3, 0.4, 0 } } },
+		{ t = 0.22, j = { RightShoulder = { 124, 0, 108 }, RightElbow = { 90, 0, 0 }, LeftShoulder = { 118, 0, -108 }, LeftElbow = { 90, 0, 0 }, Waist = { 31, -24, 0 }, Neck = { 10, 14, 0 }, Root = { 9, 0, 0 }, RightHip = { -18, 0, 8 }, LeftHip = { 50, 0, -8 }, LeftKnee = { -66, 0, 0 }, Sobe = { -0.36, 0.48, 0 } } },
+		{ t = 0.3, e = "rapido", j = { RightShoulder = { 68, 0, -54 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 68, 0, 54 }, LeftElbow = { 8, 0, 0 }, Waist = { -36, 30, 0 }, Neck = { 22, -20, 0 }, Root = { -8, 12, 0 }, RightHip = { 58, 0, 5 }, LeftHip = { -34, 0, -6 }, RightKnee = { -60, 0, 0 }, LeftKnee = { -10, 0, 0 }, Sobe = { -0.62, -1, 0 } } },
+		{ t = 0.46, j = { RightShoulder = { 56, 0, -66 }, RightElbow = { 16, 0, 0 }, LeftShoulder = { 56, 0, 66 }, LeftElbow = { 16, 0, 0 }, Waist = { -38, 35, 0 }, Neck = { 24, -23, 0 }, Root = { -8, 13, 0 }, RightHip = { 58, 0, 5 }, LeftHip = { -34, 0, -6 }, RightKnee = { -62, 0, 0 }, LeftKnee = { -10, 0, 0 }, Sobe = { -0.66, -1.05, 0 } } },
 	} },
-	meteoro = { dur = 1.05, entra = 0.08, sai = 0.22, q = {
-		{ t = 0.18, j = { RightShoulder = { 176, 0, 6 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 30, 0, -50 }, Waist = { 16, -8, 0 }, Neck = { 28, 0, 0 }, RightHip = { -8, 0, 6 }, LeftHip = { 12, 0, -6 } } },
-		{ t = 0.6, j = { RightShoulder = { 186, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { 40, 0, -64 }, Waist = { 21, -10, 0 }, Neck = { 32, 0, 0 }, RightHip = { -10, 0, 6 }, LeftHip = { 14, 0, -6 } } },
-		{ t = 0.72, e = "rapido", j = { RightShoulder = { 88, 0, -6 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { -40, 0, -30 }, Waist = { -32, 14, 0 }, Neck = { 14, 0, 0 }, RightHip = { 44, 0, 4 }, RightKnee = { -48, 0, 0 }, LeftHip = { -20, 0, -4 } } },
-		{ t = 0.85, j = { RightShoulder = { 83, 0, -6 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { -36, 0, -28 }, Waist = { -34, 14, 0 }, Neck = { 16, 0, 0 }, RightHip = { 44, 0, 4 }, RightKnee = { -50, 0, 0 }, LeftHip = { -20, 0, -4 } } },
+	estocada = { dur = 0.78, entra = 0.05, sai = 0.24, q = {
+		{ t = 0.16, j = { RightShoulder = { 58, 0, 62 }, RightElbow = { 118, 0, 0 }, LeftShoulder = { 92, 0, -14 }, LeftElbow = { 6, 0, 0 }, Waist = { 6, -60, 0 }, Neck = { 0, 50, 0 }, Root = { 0, -18, 0 }, RightHip = { -16, 0, 10 }, LeftHip = { 34, 0, -6 }, LeftKnee = { -44, 0, 0 }, Sobe = { -0.4, 0.45, 0 } } },
+		{ t = 0.26, j = { RightShoulder = { 54, 0, 70 }, RightElbow = { 126, 0, 0 }, LeftShoulder = { 96, 0, -12 }, LeftElbow = { 4, 0, 0 }, Waist = { 8, -68, 0 }, Neck = { 0, 56, 0 }, Root = { 0, -20, 0 }, RightHip = { -16, 0, 10 }, LeftHip = { 36, 0, -6 }, LeftKnee = { -48, 0, 0 }, Sobe = { -0.46, 0.52, 0 } } },
+		{ t = 0.34, e = "rapido", j = { RightShoulder = { 94, 0, -6 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { -52, 0, -40 }, LeftElbow = { 40, 0, 0 }, Waist = { -20, 46, 0 }, Neck = { 8, -36, 0 }, Root = { -6, 18, 0 }, RightHip = { 62, 0, 2 }, LeftHip = { -40, 0, -4 }, RightKnee = { -66, 0, 0 }, LeftKnee = { -6, 0, 0 }, Sobe = { -0.7, -1.15, 0 } } },
+		{ t = 0.54, j = { RightShoulder = { 92, 0, -8 }, RightElbow = { 3, 0, 0 }, LeftShoulder = { -48, 0, -38 }, LeftElbow = { 44, 0, 0 }, Waist = { -21, 49, 0 }, Neck = { 9, -38, 0 }, Root = { -6, 19, 0 }, RightHip = { 62, 0, 2 }, LeftHip = { -40, 0, -4 }, RightKnee = { -67, 0, 0 }, LeftKnee = { -6, 0, 0 }, Sobe = { -0.72, -1.2, 0 } } },
 	} },
-	ult = { dur = 1.5, entra = 0.1, sai = 0.3, q = {
-		{ t = 0.28, j = { RightShoulder = { 60, 0, -40 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 60, 0, 40 }, LeftElbow = { 100, 0, 0 }, Waist = { -36, 0, 0 }, Neck = { -18, 0, 0 }, RightHip = { 62, 0, 8 }, LeftHip = { 62, 0, -8 }, RightKnee = { -92, 0, 0 }, LeftKnee = { -92, 0, 0 } } },
-		{ t = 0.6, j = { RightShoulder = { 64, 0, -44 }, RightElbow = { 110, 0, 0 }, LeftShoulder = { 64, 0, 44 }, LeftElbow = { 110, 0, 0 }, Waist = { -42, 0, 0 }, Neck = { -22, 0, 0 }, RightHip = { 68, 0, 8 }, LeftHip = { 68, 0, -8 }, RightKnee = { -100, 0, 0 }, LeftKnee = { -100, 0, 0 } } },
-		{ t = 0.75, e = "rapido", j = { RightShoulder = { 40, 0, 118 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { 40, 0, -118 }, LeftElbow = { 6, 0, 0 }, Waist = { 28, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 8, 0, 0 }, RightHip = { -10, 0, 14 }, LeftHip = { 26, 0, -14 }, LeftKnee = { -40, 0, 0 } } },
-		{ t = 1.15, j = { RightShoulder = { 36, 0, 124 }, RightElbow = { 8, 0, 0 }, LeftShoulder = { 36, 0, -124 }, LeftElbow = { 8, 0, 0 }, Waist = { 31, 0, 0 }, Neck = { 33, 0, 0 }, Root = { 8, 0, 0 }, RightHip = { -10, 0, 14 }, LeftHip = { 28, 0, -14 }, LeftKnee = { -44, 0, 0 } } },
+	impacto = { dur = 1.0, entra = 0.06, sai = 0.3, q = {
+		{ t = 0.2, j = { RightShoulder = { 172, 0, 24 }, RightElbow = { 60, 0, 0 }, LeftShoulder = { 172, 0, -24 }, LeftElbow = { 60, 0, 0 }, Waist = { 34, 0, 0 }, Neck = { 20, 0, 0 }, Root = { 12, 0, 0 }, RightHip = { 52, 0, 0 }, LeftHip = { 20, 0, 0 }, RightKnee = { -94, 0, 0 }, LeftKnee = { -60, 0, 0 }, Sobe = { 1.1, 0.1, 0 } } },
+		{ t = 0.36, j = { RightShoulder = { 186, 0, 18 }, RightElbow = { 46, 0, 0 }, LeftShoulder = { 186, 0, -18 }, LeftElbow = { 46, 0, 0 }, Waist = { 38, 0, 0 }, Neck = { 22, 0, 0 }, Root = { 14, 0, 0 }, RightHip = { 60, 0, 0 }, LeftHip = { 26, 0, 0 }, RightKnee = { -104, 0, 0 }, LeftKnee = { -70, 0, 0 }, Sobe = { 1.7, 0, 0 } } },
+		{ t = 0.46, e = "rapido", j = { RightShoulder = { 138, 0, -6 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 132, 0, 6 }, LeftElbow = { 4, 0, 0 }, Waist = { -58, 0, 0 }, Neck = { 30, 0, 0 }, Root = { -12, 0, 0 }, RightHip = { 84, 0, 10 }, LeftHip = { 84, 0, -10 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, Sobe = { -1.25, -0.4, 0 } } },
+		{ t = 0.7, j = { RightShoulder = { 136, 0, -6 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 130, 0, 6 }, LeftElbow = { 10, 0, 0 }, Waist = { -62, 0, 0 }, Neck = { 34, 0, 0 }, Root = { -12, 0, 0 }, RightHip = { 86, 0, 10 }, LeftHip = { 86, 0, -10 }, RightKnee = { -116, 0, 0 }, LeftKnee = { -116, 0, 0 }, Sobe = { -1.32, -0.42, 0 } } },
+	} },
+	giro = { dur = 0.86, entra = 0.05, sai = 0.2, q = {
+		{ t = 0.14, j = { Root = { 0, -70, 0 }, RightShoulder = { 74, 0, 84 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 66, 0, -54 }, Waist = { -10, -38, 0 }, Neck = { 0, 40, 0 }, RightHip = { 26, 0, 12 }, LeftHip = { 26, 0, -12 }, RightKnee = { -52, 0, 0 }, LeftKnee = { -52, 0, 0 }, Sobe = { -0.5, 0, 0 } } },
+		{ t = 0.56, j = { Root = { 0, 1080, 0 }, RightShoulder = { 88, 0, 92 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { 88, 0, -92 }, Waist = { -10, 14, 0 }, Neck = { 0, 0, 0 }, RightHip = { 28, 0, 20 }, LeftHip = { -18, 0, -20 }, RightKnee = { -40, 0, 0 }, LeftKnee = { -14, 0, 0 }, Sobe = { -0.3, 0, 0 } } },
+		{ t = 0.7, j = { Root = { 0, 1080, 0 }, RightShoulder = { 60, 0, 78 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { -36, 0, -46 }, Waist = { -22, -26, 0 }, Neck = { 6, 14, 0 }, RightHip = { 48, 0, 8 }, LeftHip = { -26, 0, -8 }, RightKnee = { -58, 0, 0 }, LeftKnee = { -22, 0, 0 }, Sobe = { -0.6, -0.3, 0 } } },
+	} },
+	invocar = { dur = 1.12, entra = 0.08, sai = 0.32, q = {
+		{ t = 0.2, j = { RightShoulder = { 40, 0, -46 }, RightElbow = { 116, 0, 0 }, LeftShoulder = { 40, 0, 46 }, LeftElbow = { 116, 0, 0 }, Waist = { -32, 0, 0 }, Neck = { -14, 0, 0 }, RightHip = { 50, 0, 8 }, LeftHip = { 50, 0, -8 }, RightKnee = { -78, 0, 0 }, LeftKnee = { -78, 0, 0 }, Sobe = { -0.75, 0, 0 } } },
+		{ t = 0.44, j = { RightShoulder = { 44, 0, -50 }, RightElbow = { 124, 0, 0 }, LeftShoulder = { 44, 0, 50 }, LeftElbow = { 124, 0, 0 }, Waist = { -37, 0, 0 }, Neck = { -18, 0, 0 }, RightHip = { 56, 0, 8 }, LeftHip = { 56, 0, -8 }, RightKnee = { -86, 0, 0 }, LeftKnee = { -86, 0, 0 }, Sobe = { -0.88, 0, 0 } } },
+		{ t = 0.56, e = "rapido", j = { RightShoulder = { 158, 0, 40 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 158, 0, -40 }, LeftElbow = { 10, 0, 0 }, Waist = { 22, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 4, 0, 0 }, RightHip = { -6, 0, 12 }, LeftHip = { 14, 0, -12 }, LeftKnee = { -20, 0, 0 }, Sobe = { 0.25, 0, 0 } } },
+		{ t = 0.82, j = { RightShoulder = { 166, 0, 46 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { 166, 0, -46 }, LeftElbow = { 6, 0, 0 }, Waist = { 25, 0, 0 }, Neck = { 31, 0, 0 }, Root = { 4, 0, 0 }, RightHip = { -6, 0, 12 }, LeftHip = { 15, 0, -12 }, LeftKnee = { -22, 0, 0 }, Sobe = { 0.3, 0, 0 } } },
+	} },
+	avanco = { dur = 0.66, entra = 0.04, sai = 0.16, q = {
+		{ t = 0.18, j = { RightShoulder = { -40, 0, 30 }, RightElbow = { 70, 0, 0 }, LeftShoulder = { 70, 0, -10 }, LeftElbow = { 70, 0, 0 }, Waist = { -40, -24, 0 }, Neck = { 28, 18, 0 }, RightHip = { 78, 0, 0 }, LeftHip = { -14, 0, 0 }, RightKnee = { -104, 0, 0 }, LeftKnee = { -54, 0, 0 }, Sobe = { -0.85, 0.3, 0 } } },
+		{ t = 0.28, e = "rapido", j = { RightShoulder = { -24, 0, 24 }, RightElbow = { 12, 0, 0 }, LeftShoulder = { -20, 0, -24 }, LeftElbow = { 14, 0, 0 }, Waist = { -46, 0, 0 }, Neck = { 48, 0, 0 }, Root = { -26, 0, 0 }, RightHip = { 34, 0, 0 }, LeftHip = { -46, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftKnee = { -24, 0, 0 }, Sobe = { -0.4, -0.5, 0 } } },
+		{ t = 0.5, j = { RightShoulder = { -28, 0, 26 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { -24, 0, -26 }, LeftElbow = { 12, 0, 0 }, Waist = { -48, 0, 0 }, Neck = { 50, 0, 0 }, Root = { -28, 0, 0 }, RightHip = { 30, 0, 0 }, LeftHip = { -50, 0, 0 }, RightKnee = { -26, 0, 0 }, LeftKnee = { -28, 0, 0 }, Sobe = { -0.42, -0.5, 0 } } },
+	} },
+	concentrar = { dur = 0.92, entra = 0.08, sai = 0.3, q = {
+		{ t = 0.2, j = { RightShoulder = { 66, 0, -52 }, RightElbow = { 96, 0, 0 }, LeftShoulder = { 66, 0, 52 }, LeftElbow = { 96, 0, 0 }, Waist = { -22, 0, 0 }, Neck = { -20, 0, 0 }, RightHip = { 34, 0, 8 }, LeftHip = { 34, 0, -8 }, RightKnee = { -56, 0, 0 }, LeftKnee = { -56, 0, 0 }, Sobe = { -0.45, 0, 0 } } },
+		{ t = 0.32, e = "rapido", j = { RightShoulder = { 18, 0, 62 }, RightElbow = { 52, 0, 0 }, LeftShoulder = { 18, 0, -62 }, LeftElbow = { 52, 0, 0 }, Waist = { 20, 0, 0 }, Neck = { 26, 0, 0 }, RightHip = { 4, 0, 16 }, LeftHip = { 4, 0, -16 }, RightKnee = { -14, 0, 0 }, LeftKnee = { -14, 0, 0 }, Sobe = { -0.12, 0, 0 } } },
+		{ t = 0.62, j = { RightShoulder = { 14, 0, 68 }, RightElbow = { 58, 0, 0 }, LeftShoulder = { 14, 0, -68 }, LeftElbow = { 58, 0, 0 }, Waist = { 23, 0, 0 }, Neck = { 29, 0, 0 }, RightHip = { 4, 0, 16 }, LeftHip = { 4, 0, -16 }, RightKnee = { -14, 0, 0 }, LeftKnee = { -14, 0, 0 }, Sobe = { -0.1, 0, 0 } } },
+	} },
+	ult = { dur = 1.7, entra = 0.1, sai = 0.4, q = {
+		{ t = 0.3, j = { RightShoulder = { 56, 0, -48 }, RightElbow = { 118, 0, 0 }, LeftShoulder = { 56, 0, 48 }, LeftElbow = { 118, 0, 0 }, Waist = { -46, 0, 0 }, Neck = { -26, 0, 0 }, Root = { -6, 0, 0 }, RightHip = { 78, 0, 8 }, LeftHip = { 78, 0, -8 }, RightKnee = { -112, 0, 0 }, LeftKnee = { -112, 0, 0 }, Sobe = { -1.2, 0, 0 } } },
+		{ t = 0.64, j = { RightShoulder = { 60, 0, -54 }, RightElbow = { 128, 0, 0 }, LeftShoulder = { 60, 0, 54 }, LeftElbow = { 128, 0, 0 }, Waist = { -52, 0, 0 }, Neck = { -30, 0, 0 }, Root = { -6, 0, 0 }, RightHip = { 82, 0, 8 }, LeftHip = { 82, 0, -8 }, RightKnee = { -118, 0, 0 }, LeftKnee = { -118, 0, 0 }, Sobe = { -1.3, 0, 0 } } },
+		{ t = 0.78, e = "rapido", j = { RightShoulder = { 46, 0, 128 }, RightElbow = { 4, 0, 0 }, LeftShoulder = { 46, 0, -128 }, LeftElbow = { 4, 0, 0 }, Waist = { 36, 0, 0 }, Neck = { 38, 0, 0 }, Root = { 10, 0, 0 }, RightHip = { -14, 0, 16 }, LeftHip = { 38, 0, -16 }, LeftKnee = { -58, 0, 0 }, Sobe = { 1.3, 0, 0 } } },
+		{ t = 1.25, j = { RightShoulder = { 40, 0, 136 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { 40, 0, -136 }, LeftElbow = { 6, 0, 0 }, Waist = { 40, 0, 0 }, Neck = { 42, 0, 0 }, Root = { 11, 0, 0 }, RightHip = { -14, 0, 16 }, LeftHip = { 40, 0, -16 }, LeftKnee = { -62, 0, 0 }, Sobe = { 1.5, 0, 0 } } },
 	} },
 	esquiva = { dur = 0.5, entra = 0.03, sai = 0.1, q = {
-		{ t = 0.06, j = { Root = { -30, 0, 0 }, Waist = { -40, 0, 0 }, Neck = { -30, 0, 0 }, RightShoulder = { 70, 0, -10 }, LeftShoulder = { 70, 0, 10 }, RightElbow = { 70, 0, 0 }, LeftElbow = { 70, 0, 0 }, RightHip = { 100, 0, 0 }, LeftHip = { 100, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftKnee = { -120, 0, 0 } } },
-		{ t = 0.38, j = { Root = { -350, 0, 0 }, Waist = { -44, 0, 0 }, Neck = { -30, 0, 0 }, RightShoulder = { 74, 0, -10 }, LeftShoulder = { 74, 0, 10 }, RightElbow = { 80, 0, 0 }, LeftElbow = { 80, 0, 0 }, RightHip = { 104, 0, 0 }, LeftHip = { 96, 0, 0 }, RightKnee = { -122, 0, 0 }, LeftKnee = { -112, 0, 0 } } },
-		{ t = 0.44, j = { Root = { -360, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 8, 0, 0 }, RightShoulder = { 20, 0, 12 }, LeftShoulder = { 20, 0, -12 }, RightElbow = { 24, 0, 0 }, LeftElbow = { 24, 0, 0 }, RightHip = { 40, 0, 0 }, LeftHip = { 10, 0, 0 }, RightKnee = { -46, 0, 0 }, LeftKnee = { -30, 0, 0 } } },
+		{ t = 0.06, j = { Root = { -30, 0, 0 }, Waist = { -40, 0, 0 }, Neck = { -30, 0, 0 }, RightShoulder = { 70, 0, -10 }, LeftShoulder = { 70, 0, 10 }, RightElbow = { 70, 0, 0 }, LeftElbow = { 70, 0, 0 }, RightHip = { 100, 0, 0 }, LeftHip = { 100, 0, 0 }, RightKnee = { -120, 0, 0 }, LeftKnee = { -120, 0, 0 }, Sobe = { -0.9, 0, 0 } } },
+		{ t = 0.38, j = { Root = { -350, 0, 0 }, Waist = { -44, 0, 0 }, Neck = { -30, 0, 0 }, RightShoulder = { 74, 0, -10 }, LeftShoulder = { 74, 0, 10 }, RightElbow = { 80, 0, 0 }, LeftElbow = { 80, 0, 0 }, RightHip = { 104, 0, 0 }, LeftHip = { 96, 0, 0 }, RightKnee = { -122, 0, 0 }, LeftKnee = { -112, 0, 0 }, Sobe = { -0.9, 0, 0 } } },
+		{ t = 0.44, j = { Root = { -360, 0, 0 }, Waist = { -20, 0, 0 }, Neck = { 8, 0, 0 }, RightShoulder = { 20, 0, 12 }, LeftShoulder = { 20, 0, -12 }, RightElbow = { 24, 0, 0 }, LeftElbow = { 24, 0, 0 }, RightHip = { 40, 0, 0 }, LeftHip = { 10, 0, 0 }, RightKnee = { -46, 0, 0 }, LeftKnee = { -30, 0, 0 }, Sobe = { -0.35, 0, 0 } } },
 	} },
 	pocao = { dur = 0.9, entra = 0.12, sai = 0.2, q = {
 		{ t = 0.25, j = { LeftShoulder = { 108, 0, 22 }, LeftElbow = { 112, 0, 0 }, Neck = { 24, 0, 0 }, Waist = { 10, 0, 0 } } },
 		{ t = 0.65, j = { LeftShoulder = { 122, 0, 24 }, LeftElbow = { 118, 0, 0 }, Neck = { 34, 0, 0 }, Waist = { 14, 0, 0 } } },
 	} },
 	vitoria = { dur = 1.4, entra = 0.12, sai = 0.35, q = {
-		{ t = 0.22, j = { RightShoulder = { 30, 0, 10 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 20, 0, -14 }, LeftElbow = { 70, 0, 0 }, Waist = { -18, 0, 0 }, RightHip = { 30, 0, 4 }, LeftHip = { 30, 0, -4 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -50, 0, 0 } } },
-		{ t = 0.42, e = "rapido", j = { RightShoulder = { 178, 0, 12 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { 0, 0, -46 }, LeftElbow = { 60, 0, 0 }, Waist = { 14, -10, 0 }, Neck = { 20, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 8, 0, -8 } } },
-		{ t = 1.05, j = { RightShoulder = { 184, 0, 12 }, RightElbow = { 0, 0, 0 }, LeftShoulder = { 0, 0, -48 }, LeftElbow = { 64, 0, 0 }, Waist = { 16, -10, 0 }, Neck = { 24, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 8, 0, -8 } } },
+		{ t = 0.22, j = { RightShoulder = { 30, 0, 10 }, RightElbow = { 100, 0, 0 }, LeftShoulder = { 20, 0, -14 }, LeftElbow = { 70, 0, 0 }, Waist = { -18, 0, 0 }, RightHip = { 30, 0, 4 }, LeftHip = { 30, 0, -4 }, RightKnee = { -50, 0, 0 }, LeftKnee = { -50, 0, 0 }, Sobe = { -0.4, 0, 0 } } },
+		{ t = 0.42, e = "rapido", j = { RightShoulder = { 178, 0, 12 }, LeftShoulder = { 0, 0, -46 }, LeftElbow = { 60, 0, 0 }, Waist = { 14, -10, 0 }, Neck = { 20, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 8, 0, -8 } } },
+		{ t = 1.05, j = { RightShoulder = { 184, 0, 12 }, LeftShoulder = { 0, 0, -48 }, LeftElbow = { 64, 0, 0 }, Waist = { 16, -10, 0 }, Neck = { 24, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 8, 0, -8 } } },
 	} },
 }
 Personagem.CLIPES = CLIPES
 
 type Corpo = {
-	juntas: { [string]: any }, clipe: Clipe?, de: { [string]: { number } }?, nome: string, t0: number, bate: number, raca: string, rank: number, arma: string, extras: { Instance },
+	juntas: { [string]: any }, clipe: Clipe?, de: { [string]: { number } }?, nome: string, t0: number, bate: number, pausa: number, raca: string, rank: number, arma: string, extras: { Instance },
 	asas: { { w: Weld, c0: CFrame, s: number } }, cauda: { { w: Weld, c0: CFrame } }, pegada: Weld?, rastro: Trail?, rotulo: TextLabel?, nivel: number, modelo: Model,
 }
 local corpos: { [Player]: Corpo } = {}
@@ -99,12 +132,18 @@ function Personagem.tocar(j: Player, nome: string)
 	c.de = if velho then Personagem.amostrar(velho, os.clock() - c.t0) else nil
 	c.clipe, c.nome, c.t0 = clipe, nome, os.clock()
 	local r = c.rastro
-	if r and nome ~= "pocao" and nome ~= "esquiva" and nome ~= "vitoria" then
+	if r and nome ~= "pocao" and nome ~= "esquiva" and nome ~= "vitoria" and nome ~= "concentrar" then
 		r.Enabled = true
 		task.delay(clipe.dur * 0.75, function()
 			if os.clock() - c.t0 >= clipe.dur * 0.7 then r.Enabled = false end
 		end)
 	end
+end
+
+-- quadro de impacto: a pose congela por um instante quando o golpe acerta
+function Personagem.pausar(j: Player, t: number)
+	local c = corpos[j]
+	if c and c.clipe then c.pausa = math.max(c.pausa, t) end
 end
 
 ---------------------------------------------------------------- aparência
@@ -304,7 +343,7 @@ local function placa(c: Corpo, j: Player)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Size = UDim2.fromScale(1, 1)
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.GothamBold
 	l.TextSize = 15
 	l.RichText = true
 	l.TextStrokeTransparency = 0.4
@@ -353,10 +392,15 @@ local function cuidar(j: Player, dt: number)
 		end
 		return
 	end
+	if c and c.modelo == m and not (m:FindFirstChild("RightHand") and m:FindFirstChild("Head")) then
+		for _, x in c.extras do x:Destroy() end -- corpo saiu da memória do celular
+		corpos[j] = nil
+		return
+	end
 	if not c or c.modelo ~= m then
 		if not m:FindFirstChild("RightHand") or not m:FindFirstChild("Head") or not m:FindFirstChild("UpperTorso") then return end
 		if c then for _, x in c.extras do x:Destroy() end end
-		local novo: Corpo = { juntas = juntas(m), clipe = nil, de = nil, nome = "", t0 = 0, bate = 0, raca = "?", rank = -1, arma = "", extras = {}, asas = {}, cauda = {}, pegada = nil, rastro = nil, rotulo = nil, nivel = 0, modelo = m }
+		local novo: Corpo = { juntas = juntas(m), clipe = nil, de = nil, nome = "", t0 = 0, bate = 0, pausa = 0, raca = "?", rank = -1, arma = "", extras = {}, asas = {}, cauda = {}, pegada = nil, rastro = nil, rotulo = nil, nivel = 0, modelo = m }
 		c = novo
 		corpos[j] = novo
 	end
@@ -367,6 +411,10 @@ local function cuidar(j: Player, dt: number)
 		vestir(j, c)
 	end
 	local agora = os.clock()
+	if c.pausa > 0 then
+		c.pausa -= dt
+		c.t0 += dt
+	end
 	local clipe, peso = c.clipe, 0
 	if clipe then
 		local t = agora - c.t0
@@ -384,15 +432,20 @@ local function cuidar(j: Player, dt: number)
 					jt.Transform = CFrame.Angles(math.rad(o[1]), math.rad(o[2]), math.rad(o[3])):Lerp(jt.Transform, t / (clipe.entra * 1.5))
 				end
 			end
+			local sobe = pose.Sobe or { 0, 0, 0 }
+			if not pose.Root then pose.Root = { 0, 0, 0 } end
 			for nome, v in pose do
 				local o = de and de[nome]
-				if o then
+				if o and nome == "Sobe" then
+					-- deslocamento não é ângulo
+				elseif o then
 					local k = t / (clipe.entra * 1.5)
 					v = { o[1] % 360 + ((v[1] - o[1] % 360 + 180) % 360 - 180) * k, o[2] % 360 + ((v[2] - o[2] % 360 + 180) % 360 - 180) * k, o[3] + (v[3] - o[3]) * k }
 				end
 				local jt = c.juntas[nome]
 				if jt and jt.Parent then
 					local alvo = CFrame.Angles(math.rad(v[1]), math.rad(v[2]), math.rad(v[3]))
+					if nome == "Root" then alvo = CFrame.new(0, sobe[1], sobe[2]) * alvo end
 					jt.Transform = if peso >= 1 then alvo else jt.Transform:Lerp(alvo, peso)
 				end
 			end

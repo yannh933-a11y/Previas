@@ -3,15 +3,15 @@
 RPG de mapa aberto. O jogador nasce, gira a roleta, recebe uma raça e joga 14 missões até o dragão Ignaroth.
 
 - 10 raças, de Goblin (24%) a Celestial (0,2%), com despertar em 5 níveis
-- 5 regiões, 12 inimigos, 4 deles chefes com ataques avisados no chão
-- 6 armas, 3 habilidades, esquiva, poções, contratos repetíveis, progresso salvo
+- 6 regiões, 14 inimigos, 5 deles chefes com ataques avisados no chão
+- 60 poderes (6 por raça, 3 na barra), 6 armas, esquiva, poções, contratos, pedras de viagem, baús, progresso salvo
 - Sem venda por Robux e sem nada para enviar à parte: corpos, animações e efeitos são código
 
 ## Onde mexer
 
 | Quero mudar | Arquivo |
 |---|---|
-| Chances, força, preços, missões, falas | `jogo/shared/Config.luau` |
+| Poderes, chances, força, preços, missões, falas | `jogo/shared/Config.luau` |
 | Curva de nível, vida e dano | `jogo/shared/Regras.luau` |
 | Relevo e regiões | `jogo/shared/Mapa.luau` |
 | Construções e enfeites | `jogo/server/Mundo.luau` |

@@ -39,11 +39,11 @@ end
 
 function Regras.vidaInimigo(def: Config.Inimigo): number
 	local base = 22 + def.nivel * 28 + def.nivel ^ 2 * 1.1
-	return if def.chefe then base * 17 else base
+	return if def.chefe then base * (11.5 + def.nivel * 0.24) else base
 end
 
 function Regras.danoInimigo(def: Config.Inimigo): number
-	local base = 3.5 + def.nivel * 2.1 + def.nivel ^ 2 * 0.03
+	local base = (3.5 + def.nivel * 2.1 + def.nivel ^ 2 * 0.03) * (1.1 + def.nivel * 0.013) -- aperta aos poucos
 	return if def.chefe then base * 1.15 else base
 end
 
@@ -73,6 +73,19 @@ function Regras.recompensaContrato(i: number): (number, number)
 	local c = Config.Contratos[i]
 	local def = Config.Inimigos[c.alvo]
 	return Regras.xpInimigo(def) * c.qtd, Regras.ouroInimigo(def) * c.qtd
+end
+
+-- os três poderes na barra (índices de Config.Poderes; 0 é vazio)
+function Regras.barra(slots: any, raca: string): { number }
+	local s = if type(slots) == "table" then slots[raca] else nil
+	local r = { 1, 2, 3 }
+	if type(s) == "table" then
+		for i = 1, Config.SLOTS do
+			local v = s[i]
+			r[i] = if type(v) == "number" and v >= 0 and v <= 6 and v % 1 == 0 then v else 0
+		end
+	end
+	return r
 end
 
 return Regras

@@ -22,6 +22,7 @@ local CLIMA = {
 	floresta = { tex = "brilho", cor = Color3.fromRGB(170, 255, 160), taxa = 16, tam = 0.3, grav = Vector3.new(0.8, -0.5, 0.5), vida = 6 },
 	deserto = { tex = "fumaca", cor = Color3.fromRGB(235, 200, 140), taxa = 12, tam = 5, grav = Vector3.new(16, 0, 4), vida = 4 },
 	gelo = { tex = "brilho", cor = Color3.fromRGB(255, 255, 255), taxa = 70, tam = 0.38, grav = Vector3.new(3, -8, 1), vida = 5 },
+	castelo = { tex = "fumaca", cor = Color3.fromRGB(120, 30, 50), taxa = 9, tam = 7, grav = Vector3.new(3, 0.4, 1), vida = 6 },
 	vulcao = { tex = "fogo", cor = Color3.fromRGB(255, 130, 50), taxa = 26, tam = 0.42, grav = Vector3.new(1.5, 3.5, 0), vida = 5 },
 } :: { [string]: any }
 
@@ -30,8 +31,15 @@ function Ambiente.iniciar()
 	Lighting.EnvironmentDiffuseScale = 0.7
 	Lighting.EnvironmentSpecularScale = 0.8
 	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.25
+	Lighting.OutdoorAmbient = Color3.fromRGB(96, 88, 112)
+	Lighting.Ambient = Color3.fromRGB(44, 36, 54)
 	local at = novo("Atmosphere", { Density = 0.3, Offset = 0.15, Haze = 1.4, Glare = 0.25, Color = Color3.fromRGB(200, 220, 255), Decay = Color3.fromRGB(110, 120, 150) })
 	novo("BloomEffect", { Intensity = 0.55, Size = 26, Threshold = 1.15 })
+	novo("DepthOfFieldEffect", { FarIntensity = 0.14, NearIntensity = 0, FocusDistance = 60, InFocusRadius = 90 })
+	local nuvens = Instance.new("Clouds")
+	nuvens.Cover, nuvens.Density, nuvens.Color = 0.58, 0.62, Color3.fromRGB(236, 224, 236)
+	nuvens.Parent = workspace.Terrain
 	novo("SunRaysEffect", { Intensity = 0.09, Spread = 0.75 })
 	local cc = novo("ColorCorrectionEffect", { Saturation = 0.14, Contrast = 0.09, Brightness = 0.01 })
 
@@ -94,6 +102,7 @@ function Ambiente.iniciar()
 			local r = Config.Regioes[reg]
 			Efeitos.anima(at, 3, { Color = r.ceu, Decay = r.nevoa, Density = r.densidade })
 			Efeitos.anima(cc, 3, { TintColor = r.tinta })
+			Efeitos.anima(nuvens, 5, { Cover = if reg == "castelo" or reg == "vulcao" then 0.86 else 0.58, Color = r.ceu:Lerp(Color3.new(1, 1, 1), 0.55) })
 			if clima then
 				local velho = clima
 				velho.Enabled = false

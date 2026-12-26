@@ -124,7 +124,7 @@ function Missoes.defender(j: Player, tipo: string)
 			local grupo: { any } = {}
 			for i = 1, onda[2] :: number do
 				local a = i / (onda[2] :: number) * math.pi * 2 + n
-				Inimigos.criar(onda[1] :: string, def.x + math.cos(a) * 42, def.z + math.sin(a) * 42, centro, 60, grupo, tipo)
+				Inimigos.criar(onda[1] :: string, def.x + math.cos(a) * 56, def.z + math.sin(a) * 56, centro, 60, grupo, tipo)
 			end
 			local vazio, limite = 0, os.clock() + 150
 			while #grupo > 0 do

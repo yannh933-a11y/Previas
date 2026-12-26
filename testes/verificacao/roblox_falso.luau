@@ -201,7 +201,7 @@ local function novo(classe)
 	end
 	return setmetatable(o, im)
 end
-local PADRAO = { TintColor = Color3.new(), TextTransparency = 0, TextStrokeTransparency = 0, TextSize = 14, StudsOffsetWorldSpace = v3(), Transparency = 0, Enabled = true, Visible = true, LayoutOrder = 0, Text = "", Size = UDim2.new(), Scale = 1, BackgroundTransparency = 0, Transform = CFrame.identity, C0 = CFrame.identity, FieldOfView = 70, Brightness = 1, Volume = 1 }
+local PADRAO = { Contrast = 0, Saturation = 0, Cover = 0.5, TextSize = 14, TintColor = Color3.new(), TextTransparency = 0, TextStrokeTransparency = 0, TextSize = 14, StudsOffsetWorldSpace = v3(), Transparency = 0, Enabled = true, Visible = true, LayoutOrder = 0, Text = "", Size = UDim2.new(), Scale = 1, BackgroundTransparency = 0, Transform = CFrame.identity, C0 = CFrame.identity, FieldOfView = 70, Brightness = 1, Volume = 1 }
 im.__index = function(o, k)
 	if k == "Parent" then return rawget(o, "_pai") end
 	local p = rawget(o, "_p")[k]
@@ -295,6 +295,8 @@ function metodos.WriteVoxels(_, reg, res, m, o)
 	falso.voxels += #m * #m[1] * #m[1][1]
 end
 function metodos.Clear() end
+function metodos.FillBlock() end
+function metodos.RequestStreamAroundAsync() end
 function metodos.SetMaterialColor() end
 Lighting.ClockTime = 9
 Lighting._p.GlobalShadows = true

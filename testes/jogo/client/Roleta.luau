@@ -91,7 +91,7 @@ function Roleta.girar(racaId: string, aoFim: () -> ())
 		local l = Instance.new("TextLabel")
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.fromScale(1, 1)
-		l.Font = Enum.Font.FredokaOne
+		l.Font = Enum.Font.GothamBold
 		l.TextScaled = true
 		l.Text = r.nome
 		l.TextColor3 = Color3.new(1, 1, 1)

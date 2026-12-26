@@ -71,12 +71,7 @@ end
 
 ---------------------------------------------------------------- relevo
 local function estrada(x: number, z: number): boolean
-	local r = math.sqrt(x * x + z * z)
-	if r < 30 then return true end
-	if r > 640 then return false end
-	local onda = math.sin(r / 55) * math.min(12, r / 20)
-	if math.abs(z) > math.abs(x) then return math.abs(x - onda) < 6.5 end
-	return math.abs(z - onda) < 6.5
+	return x * x + z * z < 900 or Mapa.caminho(x, z) < 6.5
 end
 
 local function material(x: number, z: number, h: number, inclin: number): Enum.Material
@@ -84,7 +79,7 @@ local function material(x: number, z: number, h: number, inclin: number): Enum.M
 	if h < 3.5 then return M.Sand end
 	if estrada(x, z) and inclin < 1.1 then
 		if reg == "vila" then return M.Cobblestone end
-		return if reg == "deserto" then M.Sandstone elseif reg == "vulcao" then M.Pavement else M.Ground
+		return if reg == "deserto" then M.Sandstone elseif reg == "vulcao" then M.Pavement elseif reg == "castelo" then M.Cobblestone else M.Ground
 	end
 	local n = math.noise(x / 28, z / 28, 60)
 	if reg == "vila" then return M.Grass end
@@ -93,6 +88,9 @@ local function material(x: number, z: number, h: number, inclin: number): Enum.M
 		return if n > 0.28 then M.LeafyGrass elseif n < -0.42 then M.Mud else M.Grass
 	elseif reg == "deserto" then
 		return if inclin > 0.95 then M.Sandstone else M.Sand
+	elseif reg == "castelo" then
+		if inclin > 1 then return M.Slate end
+		return if n > 0.2 then M.Mud else M.LeafyGrass
 	elseif reg == "gelo" then
 		if inclin > 1.15 then return M.Glacier end
 		return if n > 0.4 then M.Ice else M.Snow
@@ -119,10 +117,15 @@ function Mundo.relevo()
 	T:SetMaterialColor(M.Glacier, rgb(150, 205, 235))
 
 	local RES, BL = 4, 32
-	local lado = 900
+	local lado = 1536
 	local FUNDO = -36
 	for bx = -lado, lado - 1, BL * RES do
 		for bz = -lado, lado - 1, BL * RES do
+			local meio = BL * RES / 2
+			if math.sqrt((bx + meio) ^ 2 + (bz + meio) ^ 2) > Mapa.RAIO + 95 then -- só mar
+				T:FillBlock(CFrame.new(bx + meio, -18, bz + meio), V3(BL * RES, 36, BL * RES), M.Water)
+				continue
+			end
 			local alt: { { number } } = {}
 			local topo = Mapa.AGUA
 			for i = 1, BL + 1 do
@@ -177,7 +180,7 @@ local function arvore(p: Vector3, e: number)
 		local a = i * 2.1 + rng:NextNumber(0, 1)
 		local s = rng:NextNumber(7, 10) * e
 		local q = p + V3(math.cos(a) * 2.6 * e, (11 + i * 1.8) * e, math.sin(a) * 2.6 * e)
-		peca(V3(s, s, s), CFrame.new(q), verde:Lerp(Color3.new(1, 1, 0.6), i * 0.05), M.Grass, solto({ Shape = Enum.PartType.Ball, CastShadow = i == 3 }))
+		peca(V3(s, s, s) * 1.15, CFrame.new(q), verde:Lerp(Color3.new(1, 1, 0.6), i * 0.06), M.LeafyGrass, solto({ Shape = Enum.PartType.Ball, CastShadow = i == 3 }))
 	end
 end
 local function pinheiro(p: Vector3, e: number, neve: boolean)
@@ -227,12 +230,8 @@ end
 -- não deixa enfeite cair em estrada, arena, acampamento ou água
 local reservas: { { number } } = {}
 local function livre(x: number, z: number): boolean
-	if x * x + z * z < 150 * 150 or x * x + z * z > 775 * 775 then return false end
-	for dx = -8, 8, 8 do
-		for dz = -8, 8, 8 do
-			if estrada(x + dx, z + dz) then return false end
-		end
-	end
+	if x * x + z * z < 150 * 150 or x * x + z * z > 1370 * 1370 then return false end
+	if Mapa.caminho(x, z) < 15 then return false end
 	for _, r in reservas do
 		if (x - r[1]) ^ 2 + (z - r[2]) ^ 2 < r[3] * r[3] then return false end
 	end
@@ -240,14 +239,17 @@ local function livre(x: number, z: number): boolean
 end
 
 local function vegetacao()
-	for _, a in Config.Acampamentos do table.insert(reservas, { a.x, a.z, if a.n == 1 then 82 else a.r + 6 }) end
-	for _, c in Config.Coletas do table.insert(reservas, { c.x, c.z, 30 }) end
+	for _, a in Config.Acampamentos do table.insert(reservas, { a.x, a.z, if a.n == 1 then 88 else a.r * 0.72 }) end
+	for _, c in Config.Coletas do table.insert(reservas, { c.x, c.z, 40 }) end
 	for _, d in Config.Defesas do table.insert(reservas, { d.x, d.z, 46 }) end
-	table.insert(reservas, { 325, 85, 52 })
-	local cont = { floresta = 0, deserto = 0, gelo = 0, vulcao = 0 } :: { [string]: number }
-	local limite = { floresta = 190, deserto = 90, gelo = 120, vulcao = 110 } :: { [string]: number }
-	for _ = 1, 2600 do
-		local x, z = rng:NextNumber(-780, 780), rng:NextNumber(-780, 780)
+	for _, q in { { 566, 148, 66 }, { 40, -720, 46 }, { 860, -330, 60 }, { -640, 40, 60 }, { -470, -330, 40 }, { 430, 330, 40 }, { -560, 330, 80 }, { 300, -520, 80 } } do table.insert(reservas, q) end
+	for _, q in Config.Baus do table.insert(reservas, { q.x, q.z, 13 }) end
+	for _, q in Config.Pedras do table.insert(reservas, { q.x, q.z, 18 }) end
+	local cont = { floresta = 0, deserto = 0, gelo = 0, vulcao = 0, castelo = 0 } :: { [string]: number }
+	local limite = { floresta = 400, deserto = 170, gelo = 230, vulcao = 210, castelo = 110 } :: { [string]: number }
+	for tent = 1, 5200 do
+		if tent % 400 == 0 then task.wait() end
+		local x, z = rng:NextNumber(-1360, 1360), rng:NextNumber(-1360, 1360)
 		if not livre(x, z) then continue end
 		local reg = Mapa.regiao(x, z)
 		if not limite[reg] or cont[reg] >= limite[reg] then continue end
@@ -261,16 +263,22 @@ local function vegetacao()
 			if k < 0.55 then cacto(p, e) else pedra(p, e * 1.3, rgb(190, 145, 95), M.Sandstone) end
 		elseif reg == "gelo" then
 			if k < 0.5 then pinheiro(p, e * 1.2, true) elseif k < 0.8 then cristais(p, e, rgb(150, 220, 255), M.Glass) else pedra(p, e, rgb(200, 215, 230), M.Slate) end
+		elseif reg == "castelo" then
+			if k < 0.7 then morta(p, e * 1.25) else cristais(p, e * 0.8, rgb(255, 40, 70), M.Neon) end
 		else
 			if k < 0.4 then morta(p, e) elseif k < 0.75 then cristais(p, e, rgb(44, 34, 42), M.Basalt) else cristais(p, e * 0.7, rgb(255, 90, 30), M.Neon) end
 		end
 	end
-	for r = 170, 620, 75 do
-		local onda = math.sin(r / 55) * math.min(12, r / 20) + 10
-		tocha(Mapa.chao(onda, -r), rgb(120, 255, 170))
-		tocha(Mapa.chao(r, onda), rgb(255, 190, 80))
-		tocha(Mapa.chao(-r, onda), rgb(110, 200, 255))
-		tocha(Mapa.chao(onda, r), rgb(255, 95, 45))
+	for r = 170, 1090, 84 do
+		local o = Mapa.curva(r) + 10
+		tocha(Mapa.chao(o, -r), rgb(120, 255, 170))
+		tocha(Mapa.chao(r, o), rgb(255, 190, 80))
+		tocha(Mapa.chao(-r, o), rgb(110, 200, 255))
+		tocha(Mapa.chao(o, r), rgb(255, 95, 45))
+	end
+	for i = 0, 6 do
+		local t = i / 6
+		tocha(Mapa.chao(-560 - 225 * t + 9, -575 - 215 * t - 9), rgb(255, 50, 80))
 	end
 end
 
@@ -396,8 +404,8 @@ end
 
 local function arenas()
 	local estilos = {
-		{ 0, -640, rgb(88, 78, 62), M.Wood, rgb(120, 255, 110) }, { 700, 0, rgb(206, 166, 110), M.Sandstone, rgb(60, 220, 255) },
-		{ -700, 0, rgb(150, 210, 240), M.Glacier, rgb(200, 245, 255) }, { 0, 690, rgb(46, 36, 42), M.Basalt, rgb(255, 100, 30) },
+		{ 0, -1114, rgb(88, 78, 62), M.Wood, rgb(120, 255, 110) }, { 1218, 0, rgb(206, 166, 110), M.Sandstone, rgb(60, 220, 255) },
+		{ -1218, 0, rgb(150, 210, 240), M.Glacier, rgb(200, 245, 255) }, { 0, 1201, rgb(46, 36, 42), M.Basalt, rgb(255, 100, 30) },
 	} :: { { any } }
 	for _, e in estilos :: any do
 		for i = 0, 11 do
@@ -411,17 +419,195 @@ local function arenas()
 	-- pirâmide atrás do faraó
 	for i = 0, 8 do
 		local s = 90 - i * 10
-		peca(V3(s, 8, s), CFrame.new(740, 24 + i * 8, -130) * CFrame.Angles(0, 0.4, 0), rgb(214, 174, 112), M.Sandstone)
+		peca(V3(s, 8, s), CFrame.new(1200, 26 + i * 8, -190) * CFrame.Angles(0, 0.4, 0), rgb(214, 174, 112), M.Sandstone)
 	end
-	peca(V3(9, 9, 9), CFrame.new(740, 102, -130) * CFrame.Angles(0.6, 0.8, 0.6), rgb(60, 220, 255), M.Neon)
+	peca(V3(9, 9, 9), CFrame.new(1200, 104, -190) * CFrame.Angles(0.6, 0.8, 0.6), rgb(60, 220, 255), M.Neon)
 	-- oásis
 	for i = 1, 9 do
 		local a = i * 0.72
-		local p = Mapa.chao(325 + math.cos(a) * 50, 85 + math.sin(a) * 50)
+		local p = Mapa.chao(566 + math.cos(a) * 62, 148 + math.sin(a) * 62)
 		peca(V3(1.6, 17, 1.6), CFrame.new(p + V3(0, 7, 0)) * CFrame.Angles(0, a, 0.14), rgb(130, 96, 62), M.Wood)
 		for j = 1, 5 do
 			peca(V3(9, 0.4, 2.2), CFrame.new(p + V3(-2, 15.6, 0)) * CFrame.Angles(0, j * 1.26, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(4, 0, 0), rgb(74, 150, 70), M.Grass, solto({ CastShadow = false }))
 		end
+	end
+end
+
+---------------------------------------------------------------- marcos do mundo
+local function colunaTorta(p: Vector3, h: number, cor: Color3, mat: Enum.Material)
+	peca(V3(5, h, 5), CFrame.new(p + V3(0, h * 0.42, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-7, 7))), cor, mat)
+end
+
+-- copa oval: esfera achatada, sem quinas
+local function copaOval(tam: Vector3, cf: CFrame, cor: Color3)
+	local p = peca(tam, cf, cor, M.LeafyGrass, solto())
+	local me = Instance.new("SpecialMesh")
+	me.MeshType = Enum.MeshType.Sphere
+	me.Parent = p
+end
+local function arvoreMae()
+	local p = Mapa.chao(76, -756)
+	local casca, copa = rgb(92, 66, 48), rgb(58, 118, 72)
+	peca(V3(22, 120, 22), CFrame.new(p + V3(0, 52, 0)) * CFrame.Angles(0, 0.4, 0), casca, M.Wood)
+	peca(V3(18, 122, 18), CFrame.new(p + V3(0, 53, 0)) * CFrame.Angles(0, 1.18, 0), casca:Lerp(Color3.new(), 0.12), M.Wood)
+	for i = 0, 7 do -- raízes e galhos
+		local a = i / 8 * math.pi * 2
+		local cf = CFrame.new(p) * CFrame.Angles(0, a, 0)
+		peca(V3(6, 6, 30), cf * CFrame.new(0, 3, -20) * CFrame.Angles(math.rad(-16), 0, 0), casca, M.Wood)
+		peca(V3(5, 5, 44), cf * CFrame.new(0, 92 + i % 3 * 8, -26) * CFrame.Angles(math.rad(24), 0, 0), casca, M.Wood)
+		copaOval(V3(58, 36, 58), cf * CFrame.new(0, 110 + i % 3 * 8, -40), copa:Lerp(rgb(150, 220, 140), i % 3 * 0.12))
+		copaOval(V3(34, 22, 34), cf * CFrame.Angles(0, 0.4, 0) * CFrame.new(0, 98 + i % 2 * 14, -60), copa:Lerp(rgb(190, 235, 150), 0.1 + i % 2 * 0.12))
+	end
+	copaOval(V3(96, 54, 96), CFrame.new(p + V3(0, 134, 0)), copa:Lerp(rgb(150, 220, 140), 0.18))
+	for i = 1, 14 do -- lanternas penduradas
+		local a = i * 2.4
+		local q = p + V3(math.cos(a) * (18 + i * 2), 74 - i % 5 * 9, math.sin(a) * (18 + i * 2))
+		local l = peca(V3(1.6, 2.2, 1.6), CFrame.new(q), rgb(190, 255, 170), M.Neon, solto())
+		peca(V3(0.15, 26, 0.15), CFrame.new(q + V3(0, 14, 0)), rgb(60, 50, 44), M.Fabric, solto({ CastShadow = false }))
+		if i % 3 == 0 then luz(l, rgb(170, 255, 160), 30, 1.4) end
+	end
+end
+
+local function colosso() -- estátua de um rei, enterrada até o peito
+	local p = Mapa.chao(860, -330)
+	local cor = rgb(206, 166, 110)
+	local cf = CFrame.new(p) * CFrame.Angles(math.rad(-9), 2.3, math.rad(7))
+	peca(V3(58, 40, 34), cf * CFrame.new(0, 8, 0), cor, M.Sandstone)
+	peca(V3(30, 34, 28), cf * CFrame.new(0, 46, 0), cor, M.Sandstone)
+	peca(V3(40, 20, 34), cf * CFrame.new(0, 62, 3), rgb(190, 140, 70), M.Sandstone)
+	for s = -1, 1, 2 do
+		peca(V3(9, 36, 24), cf * CFrame.new(s * 19, 42, 4) * CFrame.Angles(0, 0, math.rad(s * 9)), rgb(190, 140, 70), M.Sandstone)
+		peca(V3(5, 2.5, 1), cf * CFrame.new(s * 7, 50, -14.3), rgb(60, 220, 255), M.Neon)
+	end
+	peca(V3(5, 12, 5), cf * CFrame.new(0, 43, -15), cor, M.Sandstone)
+	peca(V3(14, 60, 14), CFrame.new(p + V3(52, 20, 30)) * CFrame.Angles(0.5, 0.3, 0.35), cor, M.Sandstone) -- mão erguida
+	for i = 0, 3 do peca(V3(4.5, 20, 5), CFrame.new(p + V3(52, 20, 30)) * CFrame.Angles(0.5, 0.3, 0.35) * CFrame.new(-6 + i * 4, 37 - math.abs(i - 1.5) * 2, 0), cor, M.Sandstone) end
+	for i = 1, 9 do colunaTorta(Mapa.chao(860 + math.cos(i * 0.7) * 76, -330 + math.sin(i * 0.7) * 76), 14 + i % 4 * 9, rgb(196, 150, 96), M.Sandstone) end
+	-- arcos de pedra sobre a estrada do anel
+	for _, q in { { 430, 330 }, { 640, 520 } } do
+		local b = Mapa.chao(q[1], q[2])
+		for i = 0, 8 do
+			local a = i / 8 * math.pi
+			peca(V3(11, 17, 15), CFrame.new(b + V3(math.cos(a) * 34, math.sin(a) * 44 - 2, 0)) * CFrame.Angles(0, 0, a), rgb(190, 130, 80), M.Sandstone)
+		end
+	end
+end
+
+local function espinha() -- ossada de um dragão ancestral atravessando o passo
+	local osso = rgb(226, 226, 214)
+	for i = 0, 11 do
+		local x = -560 - i * 17
+		local h = 44 - math.abs(i - 5) * 3.4
+		local b = Mapa.chao(x, 40)
+		for s = -1, 1, 2 do
+			peca(V3(4, h, 5), CFrame.new(b + V3(0, h * 0.36, s * h * 0.46)) * CFrame.Angles(math.rad(-s * 16), 0, 0), osso, M.Limestone)
+			peca(V3(3.4, h * 0.62, 4.2), CFrame.new(b + V3(0, h * 0.94, s * h * 0.27)) * CFrame.Angles(math.rad(-s * 58), 0, 0), osso, M.Limestone)
+		end
+		peca(V3(12, 9, 9), CFrame.new(b + V3(0, h * 1.1, 0)) * CFrame.Angles(0, 0, 0.1), osso, M.Limestone)
+		peca(V3(3, 13, 3), CFrame.new(b + V3(0, h * 1.1 + 9, 0)) * CFrame.Angles(0, 0, 0.4), osso, M.Limestone)
+	end
+	local c = Mapa.chao(-530, 40)
+	peca(V3(40, 20, 26), CFrame.new(c + V3(6, 9, 0)) * CFrame.Angles(0, 0, -0.14), osso, M.Limestone)
+	peca(V3(34, 8, 18), CFrame.new(c + V3(24, 2, 0)), osso, M.Limestone)
+	for s = -1, 1, 2 do
+		peca(V3(7, 7, 2), CFrame.new(c + V3(4, 13, s * 13)), rgb(110, 210, 255), M.Neon)
+		peca(V3(34, 5, 5), CFrame.new(c + V3(-22, 24, s * 11)) * CFrame.Angles(0, s * 0.3, 0.5), rgb(120, 116, 110), M.Slate)
+	end
+end
+
+local function fortaleza() -- torres negras guardando a entrada do vulcão
+	for _, q in { { -46, 740, 64 }, { 118, 748, 78 }, { -84, 1010, 90 }, { 96, 1012, 70 } } do
+		local p, h = Mapa.chao(q[1], q[2]), q[3]
+		peca(V3(18, h, 18), CFrame.new(p + V3(0, h * 0.42, 0)), rgb(44, 36, 42), M.Basalt)
+		peca(V3(24, 7, 24), CFrame.new(p + V3(0, h * 0.92, 0)), rgb(34, 28, 34), M.Basalt)
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + math.pi / 4
+			peca(V3(4, 22, 4), CFrame.new(p + V3(math.cos(a) * 14, h * 0.92 + 10, math.sin(a) * 14)) * CFrame.Angles(math.sin(a) * 0.22, 0, -math.cos(a) * 0.22), rgb(30, 24, 30), M.Basalt)
+			peca(V3(3, 12, 0.6), CFrame.new(p + V3(0, h * 0.55, 0)) * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0, -9.2), rgb(255, 96, 36), M.Neon, solto())
+		end
+		local b = peca(V3(6, 6, 6), CFrame.new(p + V3(0, h * 0.92 + 9, 0)) * CFrame.Angles(0.6, 0.5, 0.6), rgb(255, 110, 40), M.Neon, solto())
+		luz(b, rgb(255, 100, 40), 60, 3)
+		fogo(b, rgb(255, 80, 30), 7)
+	end
+end
+
+local function castelo()
+	local C = Mapa.CASTELO
+	local base = CFrame.lookAt(Mapa.chao(C.x, C.z), Mapa.chao(-690, -700) * V3(1, 0, 1) + V3(0, Mapa.altura(C.x, C.z), 0))
+	local pedraC, telha, sangue = rgb(66, 58, 68), rgb(74, 20, 32), rgb(255, 40, 70)
+	local function torre(cf: CFrame, l: number, h: number)
+		peca(V3(l, h, l), cf * CFrame.new(0, h / 2 - 4, 0), pedraC, M.Brick)
+		peca(V3(l + 5, 5, l + 5), cf * CFrame.new(0, h - 4, 0), pedraC:Lerp(Color3.new(), 0.25), M.Slate)
+		for i = 0, 4 do -- telhado pontudo em camadas
+			local s = (l + 3) * (1 - i * 0.2)
+			peca(V3(s, 9, s), cf * CFrame.new(0, h + 2 + i * 8, 0) * CFrame.Angles(0, i * 0.12, 0), telha, M.RoofShingles)
+		end
+		peca(V3(1, 14, 1), cf * CFrame.new(0, h + 46, 0), rgb(200, 170, 90), M.Metal, solto())
+		for i = 0, 3 do
+			for k = 0, 1 do peca(V3(3, 9, 0.6), cf * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, h * (0.42 + k * 0.34), -l / 2 - 0.2), sangue, M.Neon, solto()) end
+		end
+	end
+	-- corpo principal atrás da arena do Conde
+	local fundo = base * CFrame.new(0, 0, 104)
+	peca(V3(116, 62, 46), fundo * CFrame.new(0, 26, 0), pedraC, M.Brick)
+	peca(V3(122, 6, 52), fundo * CFrame.new(0, 58, 0), pedraC:Lerp(Color3.new(), 0.3), M.Slate)
+	for i = -4, 4 do
+		if i ~= 0 then peca(V3(5, 22, 0.8), fundo * CFrame.new(i * 12, 30, -23.3), sangue, M.Neon, solto()) end
+		peca(V3(5, 7, 5), fundo * CFrame.new(i * 13, 64, -23), pedraC, M.Brick)
+	end
+	local ros = peca(V3(1, 20, 20), fundo * CFrame.new(0, 42, -23.5) * CFrame.Angles(0, math.pi / 2, 0), sangue, M.Neon, solto({ Shape = Enum.PartType.Cylinder }))
+	luz(ros, sangue, 60, 4)
+	peca(V3(16, 24, 1.6), fundo * CFrame.new(0, 8, -23.6), rgb(40, 24, 24), M.WoodPlanks)
+	torre(fundo * CFrame.new(-64, 0, 0), 26, 104)
+	torre(fundo * CFrame.new(64, 0, 0), 26, 96)
+	torre(fundo * CFrame.new(0, 0, 26), 32, 136)
+	-- muralha aberta em volta da arena
+	for i = 0, 13 do
+		local a = math.rad(28 + i * (304 / 13))
+		local cf = base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -88)
+		if i % 4 == 0 and i > 0 and i < 13 then torre(cf, 13, 44) else
+			peca(V3(37, 30, 7), cf * CFrame.new(0, 9, 0), pedraC, M.Brick)
+			for k = -2, 2 do peca(V3(4, 5, 7), cf * CFrame.new(k * 8, 26, 0), pedraC, M.Brick) end
+		end
+	end
+	for s = -1, 1, 2 do
+		torre(base * CFrame.new(s * 22, 0, -88), 13, 52)
+		for i = 0, 3 do -- alameda de estátuas e chamas
+			local cf = base * CFrame.new(s * 17, 0, -112 - i * 26)
+			local q = Mapa.chao(cf.Position.X, cf.Position.Z)
+			peca(V3(5, 6, 5), CFrame.new(q + V3(0, 2, 0)) * base.Rotation, pedraC, M.Marble)
+			peca(V3(3.4, 9, 2.4), CFrame.new(q + V3(0, 9, 0)) * base.Rotation, rgb(110, 104, 116), M.Marble)
+			for k = -1, 1, 2 do peca(V3(6, 8, 0.8), CFrame.new(q + V3(0, 11, 0)) * base.Rotation * CFrame.new(k * 4, 0, 1) * CFrame.Angles(0, k * 0.5, k * 0.4), rgb(110, 104, 116), M.Marble) end
+			local b = peca(V3(1.4, 1.4, 1.4), CFrame.new(q + V3(0, 14.6, 0)), sangue, M.Neon, solto())
+			luz(b, sangue, 26, 2)
+		end
+	end
+end
+
+-- pedras de viagem e baús. aoPedra(jogador, id), aoBau(jogador, indice)
+function Mundo.pontos(aoPedra: (Player, string) -> (), aoBau: (Player, number) -> ())
+	for _, d in Config.Pedras do
+		local p = Mapa.chao(d.x, d.z)
+		for i = 0, 5 do
+			local a = i / 6 * math.pi * 2
+			peca(V3(3, 1.2, 4), CFrame.new(p + V3(math.cos(a) * 5.4, 0.3, math.sin(a) * 5.4)) * CFrame.Angles(0, -a, 0), rgb(96, 92, 104), M.Slate)
+		end
+		peca(V3(3.6, 13, 2.2), CFrame.new(p + V3(0, 5.6, 0)) * CFrame.Angles(0, 0.6, 0.05), rgb(80, 76, 92), M.Slate)
+		local n = peca(V3(1.3, 7, 2.5), CFrame.new(p + V3(0, 6.6, 0)) * CFrame.Angles(0, 0.6, 0.05), rgb(150, 220, 255), M.Neon, solto())
+		luz(n, rgb(150, 220, 255), 26, 2)
+		local g = Mundo.gatilho(n, "Viajar", d.nome, 0)
+		g.Triggered:Connect(function(j) aoPedra(j, d.id) end)
+	end
+	for i, d in Config.Baus do
+		local p = Mapa.chao(d.x, d.z)
+		local cf = CFrame.new(p) * CFrame.Angles(0, i * 1.3, 0)
+		peca(V3(5, 2.6, 3.2), cf * CFrame.new(0, 1.2, 0), rgb(104, 66, 42), M.WoodPlanks)
+		peca(V3(5.2, 1.4, 3.4), cf * CFrame.new(0, 3, 0), rgb(84, 50, 34), M.WoodPlanks)
+		for s = -1, 1, 2 do peca(V3(0.6, 4.1, 3.6), cf * CFrame.new(s * 1.7, 1.8, 0), rgb(214, 172, 80), M.Metal, solto()) end
+		local l = peca(V3(1, 1.2, 0.5), cf * CFrame.new(0, 2.3, -1.8), rgb(255, 214, 110), M.Neon, solto())
+		luz(l, rgb(255, 205, 100), 16, 2)
+		Mundo.gatilho(l, "Abrir", "Tesouro escondido", 0.7).Triggered:Connect(function(j) aoBau(j, i) end)
+		for k = 1, 3 do colunaTorta(p + V3(math.cos(k * 2.1) * 9, 0, math.sin(k * 2.1) * 9), 7 + k * 3, rgb(120, 114, 118), M.Slate) end
 	end
 end
 
@@ -438,6 +624,7 @@ local function gatilho(p: BasePart, acao: string, objeto: string, segura: number
 	g.Parent = p
 	return g
 end
+Mundo.gatilho = gatilho
 
 -- aoFalar(jogador, npc), aoColetar(jogador, tipo) -> pegou?, aoDefender(jogador, tipo)
 function Mundo.interacoes(aoFalar: (Player, string) -> (), aoColetar: (Player, string) -> boolean, aoDefender: (Player, string) -> ())
@@ -489,10 +676,15 @@ function Mundo.construir()
 	vila()
 	enfeitarVila()
 	arenas()
+	arvoreMae()
+	colosso()
+	espinha()
+	fortaleza()
+	castelo()
 	-- parede invisível no mar
-	for i = 0, 23 do
-		local a = i / 24 * math.pi * 2
-		peca(V3(240, 300, 6), CFrame.lookAt(V3(math.cos(a) * 880, 60, math.sin(a) * 880), V3(0, 60, 0)), rgb(0, 0, 0), M.SmoothPlastic, { Transparency = 1, CanQuery = false })
+	for i = 0, 35 do
+		local a = i / 36 * math.pi * 2
+		peca(V3(280, 420, 6), CFrame.lookAt(V3(math.cos(a) * 1525, 60, math.sin(a) * 1525), V3(0, 60, 0)), rgb(0, 0, 0), M.SmoothPlastic, { Transparency = 1, CanQuery = false })
 	end
 	local s = Instance.new("SpawnLocation")
 	s.Size = V3(16, 1, 16)

@@ -36,6 +36,7 @@ local function corDe(j: Player?): Color3
 end
 
 ---------------------------------------------------------------- combate
+local travado = 0 -- até quando o lançamento prende o personagem
 local combo, ultimoGolpe, proximoGolpe, ultimaEsquiva = 0, 0, 0, 0
 local segurando = false
 
@@ -54,7 +55,7 @@ local function efeitoGolpe(r: BasePart, n: number, cor: Color3)
 		Efeitos.corte(base * CFrame.new(0, 0.3, -1), cor, 5.4, -16, -1)
 	else
 		Efeitos.corte(base * CFrame.new(0, 0.6, -1), cor, 6.6, 82, 1)
-		task.delay(0.1, function()
+		task.delay(0.06, function()
 			local p = (base * CFrame.new(0, 0, -6)).Position
 			local chao = V3(p.X, base.Position.Y - 2.8, p.Z)
 			Efeitos.onda(chao, 8, cor, 0.35)
@@ -68,27 +69,23 @@ end
 local function atacar()
 	local h, r = corpo(eu)
 	local agora = os.clock()
-	if not h or not r or not ficha or agora < proximoGolpe or Roleta.girando then return end
-	combo = if agora - ultimoGolpe < 1.05 then combo % 3 + 1 else 1
+	if not h or not r or not ficha or agora < proximoGolpe or agora < travado or Roleta.girando then return end
+	combo = if agora - ultimoGolpe < 1.2 then combo % 3 + 1 else 1
 	ultimoGolpe = agora
-	proximoGolpe = agora + (if combo == 3 then 0.55 else 0.33)
+	proximoGolpe = agora + (if combo == 3 then 0.69 else 0.38)
 	mirar(r, 15)
 	enviar("ataque")
 	Personagem.tocar(eu, "ataque" .. combo)
-	r.AssemblyLinearVelocity += r.CFrame.LookVector * (if combo == 3 then 30 else 17) -- passo à frente
 	local n, cor = combo, corDe(eu)
-	task.delay(if combo == 3 then 0.12 else 0.07, function() efeitoGolpe(r, n, cor) end)
+	-- o passo à frente sai junto com o quadro de impacto
+	task.delay(if n == 3 then 0.2 else 0.11, function()
+		if r.Parent and os.clock() >= travado then r.AssemblyLinearVelocity += r.CFrame.LookVector * (if n == 3 then 34 else 20) end
+	end)
+	task.delay(if n == 3 then 0.21 else 0.12, function()
+		if r.Parent then efeitoGolpe(r, n, cor) end
+	end)
 end
-local function esquivar()
-	local h, r = corpo(eu)
-	local agora = os.clock()
-	if not h or not r or agora - ultimaEsquiva < 1.15 then return end
-	ultimaEsquiva = agora
-	enviar("esquiva")
-	Interface.recarga("esquiva", 1.15)
-	Personagem.tocar(eu, "esquiva")
-	local d = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else r.CFrame.LookVector
-	r.CFrame = CFrame.lookAt(r.Position, r.Position + V3(d.X, 0, d.Z))
+local function impulso(r: BasePart, d: Vector3, vel: number, t: number)
 	local a = Instance.new("Attachment")
 	a.Parent = r
 	local v = Instance.new("LinearVelocity")
@@ -98,9 +95,25 @@ local function esquivar()
 	v.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	v.PrimaryTangentAxis = V3(1, 0, 0)
 	v.SecondaryTangentAxis = V3(0, 0, 1)
-	v.PlaneVelocity = Vector2.new(d.X, d.Z) * 66
+	v.PlaneVelocity = Vector2.new(d.X, d.Z) * vel
 	v.Parent = r
-	task.delay(0.26, function() v:Destroy(); a:Destroy() end)
+	task.delay(t, function()
+		v:Destroy()
+		a:Destroy()
+		if r.Parent then r.AssemblyLinearVelocity = r.AssemblyLinearVelocity * V3(0.25, 1, 0.25) end
+	end)
+end
+local function esquivar()
+	local h, r = corpo(eu)
+	local agora = os.clock()
+	if not h or not r or agora - ultimaEsquiva < 1.15 or agora < travado then return end
+	ultimaEsquiva = agora
+	enviar("esquiva")
+	Interface.recarga("esquiva", 1.15)
+	Personagem.tocar(eu, "esquiva")
+	local d = if h.MoveDirection.Magnitude > 0.1 then h.MoveDirection.Unit else r.CFrame.LookVector
+	r.CFrame = CFrame.lookAt(r.Position, r.Position + V3(d.X, 0, d.Z))
+	impulso(r, d, 66, 0.26)
 	Efeitos.jato(r.Position - V3(0, 2, 0), { cor = Color3.fromRGB(220, 215, 205), n = 12, tam = 1.8, vel = 12, vida = 0.6, tex = "fumaca", brilho = 0.1, grav = 3 })
 	Efeitos.som("golpe", 1.3, r.Position)
 end
@@ -117,18 +130,36 @@ local function usar(id: string)
 		elseif ficha and ficha.pocoes <= 0 then
 			Interface.aviso("Sem poções. Compre com o Kael na vila")
 		end
+	elseif id == "poderes" then
+		Interface.npc("poderes")
 	else
-		local i = tonumber(string.sub(id, 2)) or 1
-		local _, r = corpo(eu)
-		if r and Interface.pronto(id) and not Roleta.girando then
-			if i == 2 then mirar(r, 34) else mirar(r, 18) end
-			enviar("habilidade", i)
+		local slot = tonumber(string.sub(id, 2)) or 1
+		local h, r = corpo(eu)
+		local p = Interface.poder(slot)
+		if not h or not r or not p or Roleta.girando or os.clock() < travado then return end
+		if not Interface.pronto(id) then return end
+		mirar(r, if p.alcance > 0 then p.alcance + 8 else p.raio + 6)
+		-- sem saída até o golpe: é o risco de usar o poder
+		travado = os.clock() + p.trava
+		proximoGolpe = math.max(proximoGolpe, travado)
+		ultimoGolpe = os.clock()
+		Personagem.tocar(eu, p.clipe)
+		Efeitos.som("grave", 1.5, r.Position)
+		enviar("habilidade", slot)
+		if p.forma == "avanco" then
+			local d = (r.CFrame.LookVector * V3(1, 0, 1)).Unit
+			task.delay(p.atraso, function()
+				if not r.Parent or h.Health <= 0 then return end
+				impulso(r, d, p.alcance / 0.24, 0.24)
+				local cor = corDe(eu)
+				for k = 0, 4 do task.delay(k * 0.05, function() if r.Parent and r.Parent:IsA("Model") then Efeitos.fantasma(r.Parent, cor) end end) end
+			end)
 		end
 	end
 end
 
 local TECLAS: { [Enum.KeyCode]: string } = {
-	[Enum.KeyCode.Q] = "esquiva", [Enum.KeyCode.E] = "h1", [Enum.KeyCode.R] = "h2", [Enum.KeyCode.F] = "h3", [Enum.KeyCode.G] = "pocao",
+	[Enum.KeyCode.Q] = "esquiva", [Enum.KeyCode.E] = "h1", [Enum.KeyCode.R] = "h2", [Enum.KeyCode.F] = "h3", [Enum.KeyCode.One] = "h1", [Enum.KeyCode.Two] = "h2", [Enum.KeyCode.Three] = "h3", [Enum.KeyCode.K] = "poderes", [Enum.KeyCode.G] = "pocao",
 	[Enum.KeyCode.ButtonX] = "ataque", [Enum.KeyCode.ButtonB] = "esquiva", [Enum.KeyCode.ButtonL1] = "h1", [Enum.KeyCode.ButtonR1] = "h2", [Enum.KeyCode.ButtonY] = "h3", [Enum.KeyCode.DPadUp] = "pocao",
 }
 UIS.InputBegan:Connect(function(i, usado)
@@ -169,7 +200,9 @@ function fx.golpe(d)
 	Efeitos.acerto(p, corDe(Players:GetPlayerByUserId(d.quem)), d.crit)
 	if seu then
 		Efeitos.numero(p + V3(0, 1.5, 0), if d.crit then d.dano .. "!" else tostring(d.dano), if d.crit then Color3.fromRGB(255, 205, 60) else BRANCO, d.crit)
-		Efeitos.tremer(if d.crit then 0.6 else 0.32)
+		Efeitos.tremer(if d.crit then 0.65 else 0.36)
+		Personagem.pausar(eu, if d.crit then 0.09 else 0.05)
+		Interface.sequencia(d.dano)
 		Efeitos.som("golpe", if d.crit then 0.75 else 1.05, p)
 	end
 end
@@ -190,84 +223,173 @@ function fx.morte(d)
 		Interface.faixa("Chefe derrotado", def.nome, def.cor2, 3.5)
 	end
 end
-function fx.hab(d)
-	local j = Players:GetPlayerByUserId(d.quem)
-	local raca = Config.RacaPorId[d.raca]
-	local _, r = corpo(j)
-	if not j or not raca or not r then return end
-	local cor = raca.cor
-	Personagem.tocar(j, d.hab)
-	if d.hab == "giro" then
-		for i = 0, 3 do
-			task.delay(0.08 + i * 0.09, function()
-				if r.Parent then Efeitos.corte(r.CFrame * CFrame.new(0, 0.3 + i * 0.35, 0) * CFrame.Angles(0, i * math.pi * 0.7, 0), cor, 9 + i * 1.6, 8 - i * 5, 1) end
-			end)
+-- marca final própria de cada raça
+local function assinatura(raca: any, pos: Vector3, raio: number, forca: number)
+	local id = raca.id
+	if id == "demonio" or id == "dragao" or id == "goblin" then
+		for i = 1, 6 do
+			local a = i / 6 * math.pi * 2
+			Efeitos.jato(pos + V3(math.cos(a), 0.15, math.sin(a)) * raio * 0.5, { cor = raca.cor, cor2 = raca.cor2, n = math.floor(9 * forca), tam = 3.4 * forca, vel = 30, vida = 0.9, tex = "fogo", grav = 16 })
 		end
-		task.delay(d.t, function()
-			Efeitos.onda(d.pos, d.raio, cor, 0.5)
-			Efeitos.jato(d.pos + V3(0, 1, 0), { cor = cor, cor2 = raca.cor2, n = 34, tam = 1.2, vel = 44, vida = 0.6 })
-			Efeitos.tremer(0.6, d.pos)
-			Efeitos.som("corte", 0.7, d.pos)
-		end)
-	elseif d.hab == "meteoro" then
-		Efeitos.meteoro(d.pos, d.raio, d.t, cor)
-		Efeitos.jato(r.Position + V3(0, 5, 0), { cor = cor, n = 20, tam = 0.9, vel = 14, vida = 0.6 })
-		for i = 1, 10 do -- marca dourada: ataque do jogador, não perigo
-			local a = i / 10 * math.pi * 2
-			local q = d.pos + V3(math.cos(a) * d.raio, 0.4, math.sin(a) * d.raio)
-			Efeitos.peca(V3(d.raio * 0.36, 0.2, 0.35), CFrame.lookAt(q, V3(d.pos.X, q.Y, d.pos.Z)), Color3.fromRGB(255, 215, 120), 0.25, d.t)
-		end
-		task.delay(d.t, function()
-			Efeitos.onda(d.pos, d.raio * 1.15, cor, 0.6)
-			Efeitos.clarao(d.pos + V3(0, 3, 0), d.raio * 1.7, cor, 0.45)
-			Efeitos.jato(d.pos + V3(0, 1, 0), { cor = BRANCO, cor2 = cor, n = 44, tam = 3, vel = 50, vida = 0.9, tex = "fogo" })
-			Efeitos.pedras(d.pos, d.raio, Color3.fromRGB(96, 86, 78), 12)
-			Efeitos.tremer(1.15, d.pos)
-			Efeitos.som("explode", 0.75, d.pos)
-		end)
+	elseif id == "vampiro" or id == "lobisomem" then
+		Efeitos.jato(pos + V3(0, 1, 0), { cor = Color3.fromRGB(140, 0, 24), cor2 = raca.cor, n = math.floor(30 * forca), tam = 1.2, vel = 46, vida = 0.8, grav = -60, brilho = 0.3 })
+	elseif id == "elfo" then
+		Efeitos.jato(pos + V3(0, 2, 0), { cor = raca.cor, cor2 = raca.cor2, n = math.floor(34 * forca), tam = 0.9, vel = 38, vida = 1.2, grav = 6 })
+	elseif id == "celestial" or id == "humano" then
+		Efeitos.pilar(pos, raio * 0.16, 46 * forca, raca.cor2, 0.6)
 	else
-		-- poder da raça: junta energia, explode e deixa marca própria
-		for i = 1, 14 do
-			local a = i / 14 * math.pi * 2
-			local q = d.pos + V3(math.cos(a) * d.raio * 0.8, 1 + i % 4 * 2, math.sin(a) * d.raio * 0.8)
-			local p = Efeitos.peca(V3(0.3, 0.3, 3), CFrame.lookAt(q, d.pos), cor, 0.1, d.t + 0.1)
-			Efeitos.anima(p, d.t, { CFrame = CFrame.lookAt(d.pos + V3(0, 3, 0), d.pos), Size = V3(0.1, 0.1, 5) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		end
-		Efeitos.som("grave", 1.2, d.pos)
-		if j == eu then Interface.faixa(raca.ult, raca.nome, cor, 1.2) end
-		task.delay(d.t, function()
-			Efeitos.pilar(d.pos, d.raio * 0.3, 90, cor, 1)
-			Efeitos.clarao(d.pos + V3(0, 4, 0), d.raio * 1.6, cor, 0.6)
-			Efeitos.onda(d.pos, d.raio, cor, 0.6)
-			Efeitos.tremer(1.5, d.pos)
-			Efeitos.som("explode", 0.55, d.pos)
-			task.delay(0.16, function() Efeitos.onda(d.pos, d.raio * 1.25, raca.cor2, 0.7) end)
-			local id = raca.id
-			if id == "demonio" or id == "dragao" or id == "goblin" then
-				for i = 1, 8 do
-					local a = i / 8 * math.pi * 2
-					Efeitos.jato(d.pos + V3(math.cos(a), 0.15, math.sin(a)) * d.raio * 0.55, { cor = cor, cor2 = raca.cor2, n = 14, tam = 4, vel = 34, vida = 1, tex = "fogo", grav = 16 })
-				end
-			elseif id == "elfo" or id == "lobisomem" or id == "vampiro" then
-				for i = 0, 5 do
-					task.delay(i * 0.07, function() Efeitos.corte(CFrame.new(d.pos + V3(0, 2 + i * 0.6, 0)) * CFrame.Angles(0, i * 1.1, 0), if i % 2 == 0 then cor else raca.cor2, d.raio * (0.5 + i * 0.08), i * 11 - 27, 1) end)
-				end
-			elseif id == "celestial" or id == "humano" then
-				for i = 1, 7 do
-					local a = i / 7 * math.pi * 2
-					task.delay(i * 0.06, function()
-						local q = d.pos + V3(math.cos(a), 0, math.sin(a)) * d.raio * 0.7
-						Efeitos.pilar(q, 2.4, 60, raca.cor2, 0.7)
-					end)
-				end
-			else
-				Efeitos.pedras(d.pos, d.raio, Color3.fromRGB(104, 90, 78), 18)
-			end
-			Efeitos.jato(d.pos + V3(0, 2, 0), { cor = BRANCO, cor2 = cor, n = 80, tam = 1.6, vel = 80, vida = 1.1 })
-		end)
+		Efeitos.pedras(pos, raio, Color3.fromRGB(104, 90, 78), math.floor(8 * forca))
 	end
 end
+
+local function explosao(raca: any, pos: Vector3, raio: number, vis: string, forca: number)
+	local cor = raca.cor
+	Efeitos.onda(pos, raio, cor, 0.5)
+	if vis == "erupcao" then
+		Efeitos.espinhos(pos, raio, if raca.id == "elfo" then Color3.fromRGB(86, 120, 60) elseif raca.id == "demonio" then cor else Color3.fromRGB(92, 82, 76), if raca.id == "demonio" then Enum.Material.Neon elseif raca.id == "elfo" then Enum.Material.Wood else Enum.Material.Slate, math.clamp(math.floor(raio * 0.8), 6, 18))
+	elseif vis == "pilar" then
+		Efeitos.pilar(pos, raio * 0.34, 80, cor, 0.8)
+	elseif vis == "explode" then
+		Efeitos.jato(pos + V3(0, 1, 0), { cor = Color3.fromRGB(255, 220, 130), cor2 = Color3.fromRGB(255, 80, 30), n = math.floor(26 * forca), tam = raio * 0.3, vel = raio * 3.4, vida = 0.7, tex = "fogo", grav = 8 })
+		Efeitos.jato(pos + V3(0, 2, 0), { cor = Color3.fromRGB(60, 54, 54), n = 12, tam = raio * 0.4, vel = 14, vida = 1.4, tex = "fumaca", grav = 10, brilho = 0 })
+	end
+	Efeitos.clarao(pos + V3(0, 3, 0), raio * 1.4, cor, 0.35)
+	assinatura(raca, pos, raio, forca)
+	Efeitos.tremer(0.75 * forca, pos)
+	Efeitos.som("explode", 0.9 / forca, pos)
+end
+
+function fx.poder(d)
+	local j = Players:GetPlayerByUserId(d.quem)
+	local raca, p = Config.RacaPorId[d.raca], Config.Poderes[d.raca][d.i]
+	local _, r = corpo(j)
+	if not j or not raca or not p or not r then return end
+	local cor, cor2, ult = raca.cor, raca.cor2, d.i == 6
+	if j ~= eu then Personagem.tocar(j, p.clipe) end
+	local pe = r.Position - V3(0, 2.8, 0)
+	-- preparo: runa no chão e energia sugada para o corpo
+	Efeitos.runa(if p.forma == "frente" or p.forma == "chuva" then d.pos else pe, if p.forma == "area" or p.forma == "frente" or p.forma == "chuva" then p.raio else 5, cor, p.atraso)
+	for i = 1, if ult then 16 else 7 do
+		local a = i * 2.4
+		local de = r.Position + V3(math.cos(a) * 9, (i % 4) * 1.6 - 1, math.sin(a) * 9)
+		local s = Efeitos.peca(V3(0.16, 0.16, 2), CFrame.lookAt(de, r.Position), cor, 0.1, p.atraso + 0.1)
+		Efeitos.anima(s, p.atraso, { CFrame = CFrame.lookAt(r.Position, r.Position + V3(0, 1, 0.1)), Size = V3(0.05, 0.05, 3.4) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	end
+	if ult then
+		if j == eu then
+			Interface.faixa(p.nome, raca.nome, cor, 1.1)
+			Efeitos.zoom(-12)
+		end
+		if p.vis == "eclipse" then Efeitos.eclipse(d.pos, p.raio, cor, p.atraso) end
+	end
+	task.delay(p.atraso, function()
+		if not r.Parent then return end
+		if j == eu then
+			Efeitos.zoom(if ult then 16 else 7)
+			if ult then Efeitos.quadroImpacto(cor, 1) end
+		end
+		if p.forma == "cone" then
+			for k = 0, p.golpes - 1 do
+				task.delay(k * 0.16, function()
+					if not r.Parent then return end
+					local b = CFrame.lookAt(r.Position, r.Position + r.CFrame.LookVector * V3(1, 0, 1))
+					if p.vis == "sopro" then
+						Efeitos.jato((b * CFrame.new(0, 1, -2)).Position, { cor = Color3.fromRGB(255, 230, 140), cor2 = cor2, n = 20, tam = 4.4, vel = p.raio * 4.4, vida = 0.6, abre = 24, tex = "fogo", grav = 6 }, b.LookVector)
+						Efeitos.som("explode", 1.4, r.Position)
+					else -- três garras paralelas
+						for g = -1, 1 do Efeitos.corte(b * CFrame.new(g * 0.5, g * 1.1 + 0.4, -1.4), if g == 0 then cor else cor2:Lerp(cor, 0.5), p.raio * (0.56 + k % 2 * 0.06), (if k % 2 == 0 then 22 else -22) + g * 5, if k % 2 == 0 then 1 else -1) end
+						Efeitos.jato((b * CFrame.new(0, 0.5, -p.raio * 0.5)).Position, { cor = cor, cor2 = cor2, n = 16, tam = 1, vel = 40, vida = 0.4 }, b.LookVector)
+						Efeitos.som("corte", 0.8 + k * 0.06, r.Position)
+					end
+					Efeitos.tremer(0.5, r.Position)
+				end)
+			end
+		elseif p.forma == "area" then
+			for k = 1, p.golpes do
+				task.delay((k - 1) * 0.16, function()
+					if r.Parent then explosao(raca, r.Position - V3(0, 2.8, 0), p.raio * (if p.golpes > 1 then 0.6 + 0.4 * k / p.golpes else 1), if k == p.golpes or p.vis == "erupcao" then p.vis else "", if ult then 1.5 else 1) end
+				end)
+			end
+			if p.vis == "furacao" then Efeitos.furacao(pe, p.raio, cor, cor2, 1.25) end
+			if p.clipe == "giro" then
+				for k = 0, 2 do task.delay(k * 0.14, function() if r.Parent then Efeitos.corte(r.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, k * 2.1, 0), cor, p.raio * 0.7, 6, 1) end end) end
+			end
+		elseif p.forma == "frente" then
+			explosao(raca, d.pos, p.raio, if p.vis == "" then "pilar" else p.vis, if ult then 1.6 else 1.1)
+		elseif p.forma == "projetil" then
+			local t = p.alcance / 230
+			Efeitos.orbe(r.Position + d.dir * 3, d.dir, p.alcance - 3, if p.vis == "lanca" then 1.6 else 2.6, t, cor, cor2, p.vis == "lanca" or p.vis == "")
+			Efeitos.som("golpe", 0.8, r.Position)
+			for k = 1, 5 do
+				local q = Mapa.chao(r.Position.X + d.dir.X * p.alcance * k / 5, r.Position.Z + d.dir.Z * p.alcance * k / 5, 2.4)
+				task.delay(t * k / 5, function() Efeitos.jato(q, { cor = cor, cor2 = cor2, n = 7, tam = 1, vel = 16, vida = 0.4 }) end)
+				if k == 5 then task.delay(t, function() explosao(raca, q - V3(0, 2.4, 0), p.raio, p.vis, 0.9) end) end
+			end
+		elseif p.forma == "linha" then
+			if p.vis == "raio" then
+				Efeitos.raio(r.Position + d.dir * 3 + V3(0, 1, 0), d.dir, p.alcance, p.raio * 1.2, cor)
+				Efeitos.quadroImpacto(cor, 0.8)
+			end
+			for k = 1, 6 do
+				local q = Mapa.chao(r.Position.X + d.dir.X * p.alcance * k / 6, r.Position.Z + d.dir.Z * p.alcance * k / 6)
+				task.delay(k * 0.045, function()
+					if p.vis == "raio" then Efeitos.onda(q, p.raio * 0.8, cor, 0.4) else Efeitos.espinhos(q, p.raio * 0.8, Color3.fromRGB(92, 82, 76), Enum.Material.Slate, 5) end
+					Efeitos.tremer(0.7, q)
+				end)
+			end
+			Efeitos.som("explode", 0.7, r.Position)
+		elseif p.forma == "avanco" then
+			local fim = r.Position + d.dir * p.alcance
+			Efeitos.raio(r.Position, d.dir, p.alcance, 2.2, cor)
+			Efeitos.onda(pe, 8, cor, 0.35)
+			Efeitos.som("saca", 0.9, r.Position)
+			task.delay(0.2, function()
+				Efeitos.corte(CFrame.lookAt(fim, fim + d.dir), cor, 7, 12, 1)
+				assinatura(raca, Mapa.chao(fim.X, fim.Z), 8, 0.7)
+			end)
+		elseif p.forma == "chuva" then
+			for k, q in d.pts do
+				task.delay((k - 1) * 0.11, function()
+					if p.vis == "morcego" then Efeitos.morcego(q, cor, k) elseif p.vis == "espada" or p.vis == "" then Efeitos.laminaCaindo(q, cor) elseif p.vis == "meteoro" then Efeitos.meteoro(q, 11, 0.12, cor) end
+					Efeitos.onda(q, p.raio * 0.36, cor, 0.35)
+					if p.vis == "erupcao" then Efeitos.pilar(q, 2.4, 26, cor, 0.5) end
+					Efeitos.jato(q + V3(0, 1, 0), { cor = cor, cor2 = cor2, n = 9, tam = 1.5, vel = 26, vida = 0.5, tex = if p.vis == "meteoro" or p.vis == "erupcao" then "fogo" else "brilho" })
+					Efeitos.tremer(0.4, q)
+					Efeitos.som("estalo", 0.8 + k * 0.04, q)
+				end)
+			end
+		else -- reforço: espiral que sobe e fica brilhando no corpo
+			Efeitos.pilar(pe, 5, 34, cor, 0.7)
+			Efeitos.onda(pe, 11, cor2, 0.5)
+			Efeitos.som("saca", 0.7, r.Position)
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = Efeitos.TEX.brilho
+			e.Color = ColorSequence.new(cor, cor2)
+			e.LightEmission = 1
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.9), NumberSequenceKeypoint.new(1, 0) })
+			e.Lifetime = NumberRange.new(0.6, 1)
+			e.Speed = NumberRange.new(2, 5)
+			e.Acceleration = V3(0, 9, 0)
+			e.Rate = 22
+			e.Parent = r
+			task.delay(math.max(5, p.dura), function() e.Enabled = false; task.wait(1.1); e:Destroy() end)
+		end
+	end)
+end
 function fx.recarga(d) Interface.recarga("h" .. d.i, d.t) end
+function fx.reforco(d) Interface.reforco(d.icone, d.nome, d.t) end
+function fx.pedra(d) if not Roleta.girando then Interface.npc("pedra:" .. d.id) end end
+function fx.viagem(d)
+	Interface.fechar()
+	local _, r = corpo(eu)
+	if r then Efeitos.pilar(r.Position - V3(0, 2.8, 0), 5, 70, Color3.fromRGB(150, 220, 255), 1.1) end
+	Interface.faixa(d.nome, "Viagem concluída", Color3.fromRGB(170, 225, 255), 1.8)
+end
+function fx.bau(d)
+	Efeitos.jato(d.pos, { cor = Color3.fromRGB(255, 220, 120), n = 40, tam = 0.9, vel = 26, vida = 1.2, grav = -10 })
+	Efeitos.pilar(d.pos, 2.4, 26, Color3.fromRGB(255, 205, 100), 0.8)
+	Efeitos.som("vitoria", 1.3, d.pos)
+end
 function fx.aviso(d)
 	Efeitos.aviso(d.pos, d.raio, d.t, d.cor)
 	Efeitos.som("aviso", 0.7, d.pos)
@@ -297,8 +419,11 @@ function fx.nivel(d)
 	if j == eu then
 		Interface.faixa("Nível " .. d.nivel, "Vida e dano aumentaram", Color3.fromRGB(255, 214, 90))
 		Efeitos.som("vitoria", 1.15)
-		for _, h in Config.Habilidades do
-			if h.nivel == d.nivel then task.delay(2.4, function() Interface.faixa("Habilidade nova", h.nome, Color3.fromRGB(130, 220, 255)) end) end
+		local lista = ficha and Config.Poderes[ficha.raca]
+		for _, h in lista or {} do
+			if h.nivel == d.nivel then
+				task.delay(2.4, function() Interface.faixa(h.icone .. " " .. h.nome, "Poder novo. Equipe em Poderes", corDe(eu)) end)
+			end
 		end
 	end
 	if not r or not j then return end
@@ -398,7 +523,7 @@ guia.Adornee = ancora
 local tGuia = Instance.new("TextLabel")
 tGuia.BackgroundTransparency = 1
 tGuia.Size = UDim2.fromScale(1, 1)
-tGuia.Font = Enum.Font.FredokaOne
+tGuia.Font = Enum.Font.GothamBold
 tGuia.TextSize = 17
 tGuia.TextColor3 = Color3.fromRGB(255, 214, 90)
 tGuia.TextStrokeTransparency = 0.3
@@ -420,13 +545,14 @@ local function destino(): Vector3?
 	return nil
 end
 
-local movendo, correndo = 0, false
+local movendo, correndo, base = 0, false, 70
 RunService.RenderStepped:Connect(function(dt)
 	Interface.quadro()
 	if segurando then atacar() end
 	local h, r = corpo(eu)
 	local cam = workspace.CurrentCamera
 	if not h or not r or not cam then return end
+	if os.clock() < travado then r.AssemblyLinearVelocity *= V3(0, 1, 0) end
 	-- corrida automática: andou um pouco sem lutar, corre
 	if h.MoveDirection.Magnitude > 0.5 then movendo += dt else movendo = 0 end
 	local quer = movendo > 0.7 and os.clock() - ultimoGolpe > 1.2
@@ -435,7 +561,8 @@ RunService.RenderStepped:Connect(function(dt)
 		enviar("correr", quer)
 	end
 	if cam.CameraType == Enum.CameraType.Custom then
-		cam.FieldOfView += ((if correndo then 77 else 70) - cam.FieldOfView) * math.min(1, dt * 5)
+		base += ((if correndo then 77 else 70) - base) * math.min(1, dt * 5)
+		cam.FieldOfView = base + Efeitos.zoomAtual(dt)
 	end
 	local alvo = destino()
 	guia.Enabled = alvo ~= nil and not Roleta.girando
@@ -443,7 +570,7 @@ RunService.RenderStepped:Connect(function(dt)
 		ancora.WorldPosition = alvo
 		local d = alvo - r.Position
 		local dist = (d * V3(1, 0, 1)).Magnitude
-		tGuia.Text = `▼\n{math.floor(dist)} m`
+		tGuia.Text = `▼\n{math.floor(dist / 3)} m`
 		tGuia.TextTransparency = math.clamp((14 - dist) / 8, 0, 1)
 		local l = cam.CFrame.LookVector
 		Interface.bussola(math.deg(math.atan2(d.X, -d.Z) - math.atan2(l.X, -l.Z)), dist)
@@ -479,6 +606,7 @@ Interface.ligarBotoes(usar)
 guia.Parent = eu:WaitForChild("PlayerGui")
 
 local comecou = false
+Interface.faixa("Aurora desperta", "Construindo o mundo", Color3.fromRGB(222, 184, 112), 60)
 Rede.Estado.OnClientEvent:Connect(function(f)
 	ficha = f
 	Interface.estado(f)
@@ -487,12 +615,15 @@ Rede.Estado.OnClientEvent:Connect(function(f)
 	if f.raca == "" then
 		if not corpo(eu) then return end
 		comecou = true
+		Interface.faixa("", "", BRANCO, 0)
 		Interface.primeira(function() enviar("girar") end)
 	elseif f.pendente ~= "" then
 		comecou = true
 		fx.roleta({ raca = f.pendente, primeira = false })
 	else
+		if not corpo(eu) then return end
 		comecou = true
+		Interface.faixa("Bem-vindo de volta", "Seus poderes ficam no botão à esquerda", BRANCO, 2.5)
 		Interface.mostrarHud(true)
 	end
 end)

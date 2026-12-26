@@ -184,6 +184,38 @@ function EXTRAS.gelo(c, cor, cor2)
 	end
 	peca(c, "tronco", V3(0.9, 0.9, 0.2), pos(0, 1.05, -0.55) * ang(0, 0, 45), cor2, M.Neon)
 end
+function EXTRAS.guarda(c, cor, cor2)
+	local aco = rgb(70, 62, 74)
+	peca(c, "cabeca", V3(1.15, 1.2, 1.15), pos(0, 0.62, 0), aco, M.Metal)
+	peca(c, "cabeca", V3(0.95, 0.16, 0.12), pos(0, 0.68, -0.58), cor2, M.Neon)
+	peca(c, "cabeca", V3(0.18, 0.9, 1.4), pos(0, 1.45, 0.1), cor2:Lerp(Color3.new(), 0.35), M.Fabric)
+	peca(c, "tronco", V3(2.15, 1.7, 1.25), pos(0, 1, 0), aco, M.Metal)
+	peca(c, "tronco", V3(0.5, 0.8, 0.12), pos(0, 1.15, -0.66) * ang(0, 0, 45), cor2, M.Neon)
+	peca(c, "tronco", V3(2.1, 3.7, 0.14), pos(0, 0, 0.74) * ang(7, 0, 0), cor, M.Fabric)
+	for s = -1, 1, 2 do peca(c, "tronco", V3(1.15, 0.6, 1.4), pos(s * 1.35, 1.95, 0) * ang(0, 0, -s * 15), aco, M.Metal) end
+	peca(c, "anteD", V3(0.22, 6, 0.22), pos(0, -1.1, -1.2) * ang(-85, 0, 0), rgb(40, 28, 30), M.Wood)
+	peca(c, "anteD", V3(0.2, 1.8, 0.7), pos(0, -0.75, -5) * ang(-85, 0, 0), cor2, M.Neon)
+	peca(c, "anteE", V3(0.3, 2.6, 2), pos(-0.5, -0.7, 0), aco, M.Metal)
+end
+function EXTRAS.conde(c, cor, cor2)
+	local pele, ouro = rgb(214, 204, 210), rgb(212, 175, 105)
+	peca(c, "cabeca", V3(1, 1.2, 1), pos(0, 0.65, 0), pele)
+	olhos(c, cor2, 0.72, -0.51, 0.2)
+	peca(c, "cabeca", V3(1.1, 0.5, 1.15), pos(0, 1.2, 0.08), rgb(24, 16, 22), M.Fabric)
+	peca(c, "cabeca", V3(0.3, 0.42, 0.2), pos(0, 0.98, -0.52) * ang(0, 0, 45), rgb(24, 16, 22), M.Fabric)
+	for s = -1, 1, 2 do
+		peca(c, "cabeca", V3(0.1, 0.26, 0.1), pos(s * 0.16, 0.2, -0.54), Color3.new(1, 1, 1), M.Neon)
+		peca(c, "tronco", V3(0.95, 1.7, 0.16), pos(s * 0.72, 2.5, 0.42) * ang(-10, s * 30, -s * 16), cor2:Lerp(Color3.new(), 0.45), M.Fabric)
+		peca(c, "tronco", V3(1.4, 4.6, 0.14), pos(s * 0.85, -0.3, 0.8) * ang(10, s * 16, s * 7), cor, M.Fabric)
+		peca(c, "tronco", V3(1.36, 4.5, 0.08), pos(s * 0.85, -0.3, 0.7) * ang(10, s * 16, s * 7), cor2:Lerp(Color3.new(), 0.4), M.Fabric)
+		peca(c, "tronco", V3(1, 0.5, 1.2), pos(s * 1.3, 1.95, 0) * ang(0, 0, -s * 18), ouro, M.Metal)
+		for j = -1, 1 do peca(c, if s > 0 then "anteD" else "anteE", V3(0.12, 0.9, 0.16), pos(j * 0.2, -1.65, -0.1) * ang(j * 8, 0, j * 10), cor2, M.Neon) end
+	end
+	peca(c, "tronco", V3(1.1, 1.5, 0.12), pos(0, 1, -0.55), rgb(120, 20, 36), M.Fabric)
+	peca(c, "tronco", V3(0.42, 0.42, 0.14), pos(0, 1.62, -0.62) * ang(0, 0, 45), cor2, M.Neon)
+	peca(c, "quadril", V3(1.85, 0.3, 1.1), pos(0, 0.25, 0), ouro, M.Metal)
+	for i = 0, 6 do peca(c, "cabeca", V3(0.16, 0.55 + (i % 2) * 0.25, 0.16), pos(math.cos(i * 0.9) * 0.52, 1.6, math.sin(i * 0.9) * 0.52), ouro, M.Metal) end
+end
 -- roupas dos NPCs
 function EXTRAS.lyra(c, cor, cor2)
 	local pele = rgb(214, 170, 140)

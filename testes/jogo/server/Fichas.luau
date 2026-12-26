@@ -13,10 +13,13 @@ export type Ficha = { [string]: any }
 local ativas: { [Player]: Ficha } = {}
 local sujas: { [Player]: boolean } = {}
 Fichas.invencivel = {} :: { [Player]: number }
+-- efeitos temporários de poderes: { fim, dano, vel, escudo, regen, roubo }
+Fichas.reforco = {} :: { [Player]: { fim: number, dano: number, vel: number, escudo: number, regen: number, roubo: number } }
+Fichas.preso = {} :: { [Player]: number }
 
 local PADRAO = {
 	v = 1, nivel = 1, xp = 0, ouro = 50, giros = 0, raca = "", pendente = "", ranks = {}, essencias = 0,
-	arma = "madeira", armas = { madeira = true }, pocoes = 3, missao = 1, mEstado = "nova", mProg = 0, contrato = 0, cProg = 0, abates = 0,
+	arma = "madeira", armas = { madeira = true }, pocoes = 3, missao = 1, mEstado = "nova", mProg = 0, contrato = 0, cProg = 0, abates = 0, slots = {}, pedras = { vila = true },
 }
 local TRAVA = 150 -- segundos até uma trava de outro servidor ser considerada morta
 
@@ -127,6 +130,8 @@ function Fichas.sair(j: Player)
 	ativas[j] = nil
 	sujas[j] = nil
 	Fichas.invencivel[j] = nil
+	Fichas.reforco[j] = nil
+	Fichas.preso[j] = nil
 	if f then Fichas.gravar(j, f, true) end
 end
 
@@ -161,6 +166,23 @@ function Fichas.marcar(j: Player)
 	sujas[j] = true
 end
 
+function Fichas.bonus(j: Player, campo: string): number
+	local r = Fichas.reforco[j]
+	return if r and r.fim > os.clock() then (r :: any)[campo] else 0
+end
+-- velocidade única para corrida, raça, reforço e trava de lançamento
+function Fichas.velocidade(j: Player)
+	local f, h = ativas[j], (Fichas.humanoide(j))
+	if not f or not h then return end
+	local preso = (Fichas.preso[j] or 0) > os.clock()
+	h.WalkSpeed = if preso then 0 else (if j:GetAttribute("Correndo") then 30 else 19) * Fichas.raca(f).vel * (1 + Fichas.bonus(j, "vel"))
+end
+function Fichas.travar(j: Player, t: number)
+	Fichas.preso[j] = os.clock() + t
+	Fichas.velocidade(j)
+	task.delay(t + 0.02, Fichas.velocidade, j)
+end
+
 -- recalcula vida e velocidade; curar enche a vida
 function Fichas.aplicar(j: Player, curar: boolean?)
 	local f = ativas[j]
@@ -175,7 +197,7 @@ function Fichas.aplicar(j: Player, curar: boolean?)
 		local fracao = h.Health / math.max(1, h.MaxHealth)
 		h.MaxHealth = Regras.vidaMax(f.nivel, raca, Fichas.rank(f))
 		h.Health = if curar then h.MaxHealth else math.max(1, h.MaxHealth * fracao)
-		h.WalkSpeed = (if j:GetAttribute("Correndo") then 29 else 19) * raca.vel
+		Fichas.velocidade(j)
 	end
 	Fichas.marcar(j)
 end

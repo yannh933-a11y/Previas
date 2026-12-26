@@ -8,6 +8,7 @@ Players.CharacterAutoLoads = false
 local Config = require(RS.Shared.Config)
 local Regras = require(RS.Shared.Regras)
 local Rede = require(RS.Shared.Rede)
+local Mapa = require(RS.Shared.Mapa)
 local Mundo = require(script.Parent.Mundo)
 local Fichas = require(script.Parent.Fichas)
 local Inimigos = require(script.Parent.Inimigos)
@@ -42,9 +43,7 @@ function acoes.correr(j, sim)
 	local novo = sim == true
 	if j:GetAttribute("Correndo") == novo then return end
 	j:SetAttribute("Correndo", novo)
-	local f = Fichas.de(j)
-	local h = Fichas.humanoide(j)
-	if f and h then h.WalkSpeed = (if novo then 29 else 19) * Fichas.raca(f).vel end
+	Fichas.velocidade(j)
 end
 
 -- Primeiro giro é grátis e vale na hora. Os outros custam giro ou ouro e o jogador escolhe se fica.
@@ -80,6 +79,41 @@ function acoes.escolher(j, ficar)
 		Fichas.aplicar(j, true)
 	else
 		Fichas.marcar(j)
+	end
+end
+-- põe um poder num espaço da barra; se ele já estava em outro, os dois trocam
+function acoes.equipar(j, v)
+	local f = Fichas.de(j)
+	if not f or type(v) ~= "table" or f.raca == "" then return end
+	local slot, i = v.slot, v.i
+	if type(slot) ~= "number" or type(i) ~= "number" or slot % 1 ~= 0 or i % 1 ~= 0 or slot < 1 or slot > Config.SLOTS or i < 1 or i > 6 then return end
+	local raca: any = f.raca
+	if f.nivel < Config.Poderes[raca][i].nivel then return end
+	local b = Regras.barra(f.slots, raca)
+	local antes = table.find(b, i)
+	if antes then b[antes] = b[slot] end
+	b[slot] = i
+	f.slots[f.raca] = b
+	Fichas.marcar(j)
+end
+function acoes.viajar(j, id)
+	local f = Fichas.de(j)
+	local h, r = Fichas.humanoide(j)
+	if not f or not h or not r or type(id) ~= "string" or not f.pedras[id] then return end
+	local perto = false
+	for _, p in Config.Pedras do
+		if Vector3.new(r.Position.X - p.x, 0, r.Position.Z - p.z).Magnitude < 26 then perto = true end
+	end
+	if not perto then return end
+	for _, p in Config.Pedras do
+		if p.id == id then
+			local alvo = Mapa.chao(p.x + 7, p.z + 7, 4)
+			Fichas.invencivel[j] = os.clock() + 3
+			pcall(function() j:RequestStreamAroundAsync(alvo, 4) end)
+			local _, r2 = Fichas.humanoide(j)
+			if r2 then r2.CFrame = CFrame.new(alvo) end
+			Rede.Efeito:FireClient(j, "viagem", { nome = p.nome })
+		end
 	end
 end
 function acoes.despertar(j)
@@ -195,6 +229,33 @@ Mundo.construir()
 Mundo.interacoes(function(j, npc)
 	if Fichas.de(j) then Rede.Efeito:FireClient(j, "npc", { id = npc }) end
 end, Missoes.coletar, Missoes.defender)
+-- pedras de viagem e baús
+local abertos: { [Player]: { [number]: number } } = {}
+Players.PlayerRemoving:Connect(function(j) abertos[j] = nil end)
+Mundo.pontos(function(j, id)
+	local f = Fichas.de(j)
+	if not f then return end
+	if not f.pedras[id] then
+		f.pedras[id] = true
+		Fichas.premiar(j, 40 * f.nivel, 0)
+		Rede.Efeito:FireClient(j, "msg", { texto = "Pedra de viagem liberada" })
+	end
+	Fichas.marcar(j)
+	Rede.Efeito:FireClient(j, "pedra", { id = id })
+end, function(j, i)
+	local f = Fichas.de(j)
+	if not f then return end
+	local a = abertos[j] or {}
+	abertos[j] = a
+	if os.clock() < (a[i] or 0) then
+		msg(j, "Você já pegou este tesouro. Volte mais tarde")
+		return
+	end
+	a[i] = os.clock() + 900
+	Fichas.premiar(j, 30 * f.nivel, 60 + 25 * f.nivel)
+	local b = Config.Baus[i]
+	Inimigos.avisarPerto(Mapa.chao(b.x, b.z), 120, "bau", { pos = Mapa.chao(b.x, b.z, 2) })
+end)
 Missoes.iniciar()
 Inimigos.iniciar()
 mundoPronto = true
@@ -208,7 +269,7 @@ task.spawn(function()
 		for j, f in Fichas.todas() do
 			local h, r = Fichas.humanoide(j)
 			if h and r then
-				local cura = Fichas.raca(f).regen
+				local cura = Fichas.raca(f).regen + Fichas.bonus(j, "regen")
 				if Vector3.new(r.Position.X, 0, r.Position.Z).Magnitude < 138 then cura += 0.08 end
 				if cura > 0 and h.Health < h.MaxHealth then h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * cura) end
 			end

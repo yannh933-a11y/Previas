@@ -308,7 +308,7 @@ function Efeitos.numero(pos: Vector3, texto: string, cor: Color3, grande: boolea
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.5)
 	l.Size = UDim2.fromScale(1, 1)
-	l.Font = Enum.Font.FredokaOne
+	l.Font = Enum.Font.GothamBold
 	l.TextSize = if grande then 34 else 23
 	l.TextColor3 = cor
 	l.TextStrokeTransparency = 0.25
@@ -321,6 +321,207 @@ function Efeitos.numero(pos: Vector3, texto: string, cor: Color3, grande: boolea
 	anima(g, 0.8, { StudsOffsetWorldSpace = V3(0, 4.5, 0) })
 	task.delay(0.42, function() anima(l, 0.35, { TextTransparency = 1, TextStrokeTransparency = 1 }) end)
 	Debris:AddItem(a, 0.95)
+end
+
+---------------------------------------------------------------- peças dos poderes
+local Lighting = game:GetService("Lighting")
+local flash: ColorCorrectionEffect? = nil
+-- quadro de impacto: um lampejo de alto contraste, uma vez só
+function Efeitos.quadroImpacto(cor: Color3, forca: number)
+	local f = flash
+	if not f then
+		f = Instance.new("ColorCorrectionEffect")
+		f.Parent = Lighting
+		flash = f
+	end
+	if not f then return end
+	f.Contrast, f.Brightness, f.Saturation = 0.55 * forca, 0.1 * forca, -0.75 * forca
+	f.TintColor = cor:Lerp(BRANCO, 0.5)
+	anima(f, 0.22, { Contrast = 0, Brightness = 0, Saturation = 0, TintColor = BRANCO })
+end
+local empurrao = 0
+function Efeitos.zoom(quanto: number)
+	empurrao = quanto
+end
+function Efeitos.zoomAtual(dt: number): number
+	empurrao *= math.exp(-7 * dt)
+	return empurrao
+end
+
+-- círculo rúnico no chão durante o lançamento
+function Efeitos.runa(pos: Vector3, raio: number, cor: Color3, t: number)
+	local m, base = Instance.new("Model"), CFrame.new(pos + V3(0, 0.35, 0))
+	m.Parent = pasta
+	local ps: { Part }, ls: { CFrame } = {}, {}
+	local function por(tam: Vector3, l: CFrame, tr: number)
+		local p = peca(tam, base * l, cor, tr, t + 0.4)
+		p.Parent = m
+		table.insert(ps, p)
+		table.insert(ls, l)
+	end
+	for i = 1, 20 do
+		local a = i / 20 * math.pi * 2
+		por(V3(raio * 0.27, 0.12, 0.28), CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -raio), 0.1)
+	end
+	for i = 1, 6 do -- dois triângulos cruzados
+		local a = i / 6 * math.pi * 2
+		por(V3(raio * 1.5, 0.1, 0.2), CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -raio * 0.43), 0.3)
+	end
+	local t0 = os.clock()
+	local liga: RBXScriptConnection
+	liga = RunService.Heartbeat:Connect(function()
+		local q = (os.clock() - t0) / t
+		if q >= 1.2 then
+			liga:Disconnect()
+			m:Destroy()
+			return
+		end
+		local cresce = 1 - (1 - math.min(1, q * 2)) ^ 3
+		local giro = base * CFrame.Angles(0, q * 2.4, 0)
+		for i, p in ps do
+			local l = ls[i]
+			p.CFrame = giro * CFrame.new(l.Position * cresce) * l.Rotation
+			if q > 0.9 then p.Transparency = math.min(1, (q - 0.9) / 0.3 + 0.1) end
+		end
+	end)
+end
+
+function Efeitos.orbe(de: Vector3, dir: Vector3, comp: number, tam: number, t: number, cor: Color3, cor2: Color3, lanca: boolean)
+	local alvo = de + dir * comp
+	local p = if lanca then peca(V3(0.7, 0.7, 9), CFrame.lookAt(de, alvo), cor, 0, t + 0.5) else peca(V3(tam, tam, tam), CFrame.new(de), cor:Lerp(BRANCO, 0.45), 0, t + 0.5, Enum.PartType.Ball)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = V3(0, tam * 0.5, 0), V3(0, -tam * 0.5, 0)
+	a0.Parent, a1.Parent = p, p
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(cor:Lerp(BRANCO, 0.5), cor2)
+	tr.Transparency = NumberSequence.new(0, 1)
+	tr.WidthScale = NumberSequence.new(1, 0)
+	tr.LightEmission = 1
+	tr.FaceCamera = true
+	tr.Lifetime = 0.28
+	tr.Parent = p
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = cor, 22, 4
+	l.Parent = p
+	anima(p, t, { CFrame = CFrame.lookAt(alvo, alvo + dir) }, Enum.EasingStyle.Linear)
+	task.delay(t, function()
+		p.Transparency = 1
+		l.Enabled = false
+	end)
+end
+
+-- raio contínuo saindo do jogador
+function Efeitos.raio(de: Vector3, dir: Vector3, comp: number, larg: number, cor: Color3)
+	for i, k in { 1, 0.55, 0.25 } do
+		local p = peca(V3(comp, 0.4, 0.4), CFrame.lookAt(de + dir * comp / 2, de + dir * comp) * CFrame.Angles(0, math.pi / 2, 0), if i == 1 then cor else cor:Lerp(BRANCO, i * 0.32), 0.15 + (3 - i) * 0.2, 1.1, Enum.PartType.Cylinder)
+		anima(p, 0.1, { Size = V3(comp, larg * k, larg * k) }, Enum.EasingStyle.Back)
+		task.delay(0.42, function() anima(p, 0.35, { Size = V3(comp, 0.05, 0.05), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end)
+	end
+end
+
+-- espinhos que rasgam o chão
+function Efeitos.espinhos(pos: Vector3, raio: number, cor: Color3, mat: Enum.Material, n: number)
+	for i = 1, n do
+		local a, d = i * 2.4, raio * math.sqrt((i - 0.3) / n) * 0.92
+		local q = Mapa.chao(pos.X + math.cos(a) * d, pos.Z + math.sin(a) * d)
+		local h = rng:NextNumber(4, 8.5) * (1.25 - d / raio * 0.6)
+		local cf = CFrame.new(q) * CFrame.Angles(math.sin(a) * 0.42, a, -math.cos(a) * 0.42)
+		local p = peca(V3(1.7, h, 1.7), cf * CFrame.new(0, -h, 0), cor, 0, 1.5)
+		p.Material = mat
+		task.delay(d / raio * 0.12, function()
+			anima(p, 0.14, { CFrame = cf * CFrame.new(0, h * 0.32, 0) }, Enum.EasingStyle.Back)
+			task.delay(0.65, function() anima(p, 0.45, { CFrame = cf * CFrame.new(0, -h, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end)
+		end)
+	end
+end
+
+-- silhuetas de luz deixadas por um avanço
+function Efeitos.fantasma(modelo: Model, cor: Color3)
+	for _, o in modelo:GetChildren() do
+		if o:IsA("BasePart") and o.Name ~= "HumanoidRootPart" then
+			local p = peca(o.Size, o.CFrame, cor, 0.45, 0.45)
+			anima(p, 0.38, { Transparency = 1, Size = o.Size * 0.7 })
+		end
+	end
+end
+
+function Efeitos.morcego(alvo: Vector3, cor: Color3, i: number)
+	local a = i * 2.4
+	local de = alvo + V3(math.cos(a) * 16, 22, math.sin(a) * 16)
+	local t0, dur = os.clock(), 0.34
+	local cf = CFrame.lookAt(de, alvo)
+	local asas = {}
+	for s = -1, 1, 2 do asas[s] = peca(V3(2.8, 0.14, 1.5), cf, Color3.fromRGB(26, 10, 18), 0, 0.6) end
+	local olho = peca(V3(0.6, 0.6, 1), cf, cor, 0, 0.6)
+	local liga: RBXScriptConnection
+	liga = RunService.Heartbeat:Connect(function()
+		local q = math.min(1, (os.clock() - t0) / dur)
+		local c = CFrame.lookAt(de:Lerp(alvo, q * q), alvo + V3(0, -0.1, 0))
+		local b = math.sin(q * 26) * 0.8
+		olho.CFrame = c
+		for s = -1, 1, 2 do asas[s].CFrame = c * CFrame.Angles(0, 0, s * b) * CFrame.new(s * 1.6, 0, 0) end
+		if q >= 1 then
+			liga:Disconnect()
+			olho:Destroy()
+			asas[-1]:Destroy()
+			asas[1]:Destroy()
+		end
+	end)
+end
+
+function Efeitos.laminaCaindo(alvo: Vector3, cor: Color3)
+	local p = peca(V3(1.2, 11, 0.4), CFrame.new(alvo + V3(0, 46, 0)), cor:Lerp(BRANCO, 0.5), 0, 0.9)
+	local g = peca(V3(4.4, 0.8, 0.7), CFrame.new(alvo + V3(0, 51, 0)), cor, 0, 0.9)
+	anima(p, 0.16, { CFrame = CFrame.new(alvo + V3(0, 4, 0)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	anima(g, 0.16, { CFrame = CFrame.new(alvo + V3(0, 9.4, 0)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.45, function()
+		anima(p, 0.3, { Transparency = 1 })
+		anima(g, 0.3, { Transparency = 1 })
+	end)
+end
+
+-- lua negra com coroa de luz: assinatura do vampiro e do demônio
+function Efeitos.eclipse(pos: Vector3, raio: number, cor: Color3, t: number)
+	local c = pos + V3(0, 34, 0)
+	local halo = peca(V3(1, 1, 1), CFrame.new(c), cor, 0.2, t + 1.4, Enum.PartType.Ball)
+	local lua = peca(V3(1, 1, 1), CFrame.new(c), Color3.fromRGB(10, 2, 6), 0, t + 1.4, Enum.PartType.Ball)
+	lua.Material = Enum.Material.SmoothPlastic
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = cor, 60, 6
+	l.Parent = halo
+	anima(halo, t, { Size = V3(1, 1, 1) * raio * 0.72 }, Enum.EasingStyle.Back)
+	anima(lua, t, { Size = V3(1, 1, 1) * raio * 0.64 }, Enum.EasingStyle.Back)
+	task.delay(t, function()
+		for i = 1, 12 do
+			local a = i / 12 * math.pi * 2
+			local q = pos + V3(math.cos(a), 0, math.sin(a)) * raio * (0.35 + i % 3 * 0.24)
+			local r = peca(V3(0.6, (c - q).Magnitude, 0.6), CFrame.lookAt((c + q) / 2, q) * CFrame.Angles(math.pi / 2, 0, 0), cor, 0.15, 0.8)
+			anima(r, 0.5, { Size = V3(0.05, (c - q).Magnitude, 0.05), Transparency = 1 })
+		end
+		for _, p in { halo, lua } do anima(p, 0.9, { Size = V3(0.2, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In) end
+	end)
+end
+
+function Efeitos.furacao(pos: Vector3, raio: number, cor: Color3, cor2: Color3, t: number)
+	for i = 1, 26 do
+		local alt = i / 26 * 26
+		local p = peca(V3(2.6, 0.25, 1), CFrame.new(pos), if i % 2 == 0 then cor else cor2, 0.1, t + 0.3)
+		local t0 = os.clock()
+		local liga: RBXScriptConnection
+		liga = RunService.Heartbeat:Connect(function()
+			local q = (os.clock() - t0) / t
+			if q >= 1 or not p.Parent then
+				liga:Disconnect()
+				p:Destroy()
+				return
+			end
+			local a = q * 16 + i * 0.7
+			local r = raio * (0.3 + alt / 36) * math.min(1, q * 5)
+			p.CFrame = CFrame.new(pos + V3(math.cos(a) * r, alt, math.sin(a) * r)) * CFrame.Angles(0.5, -a, 0.4)
+			p.Transparency = math.max(0.1, (q - 0.7) / 0.3)
+		end)
+	end
 end
 
 return Efeitos

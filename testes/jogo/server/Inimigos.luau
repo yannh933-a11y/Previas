@@ -12,6 +12,7 @@ local Inimigos = {}
 export type Inimigo = {
 	id: number, def: Config.Inimigo, part: Part, pos: Vector3, dir: Vector3, vida: number, vidaMax: number,
 	casa: Vector3, raio: number, estado: string, alvo: Player?, ocupado: number, prox: number, especial: number,
+	lento: number, tonto: number, fraco: number, dot: { por: Player, dano: number, ate: number, prox: number, tipo: string }?, tipos: { [string]: number }, vaga: number,
 	danos: { [Player]: number }, onda: string?, grupo: { Inimigo }, passeio: Vector3?, golpes: number, morto: boolean,
 	investida: { dir: Vector3, ate: number, atingidos: { [Player]: boolean } }?,
 }
@@ -58,6 +59,7 @@ function Inimigos.criar(tipo: string, x: number, z: number, casa: Vector3, raio:
 	local e: Inimigo = {
 		id = proximoId, def = def, part = p, pos = pos, dir = Vector3.new(0, 0, 1), vida = vida, vidaMax = vida,
 		casa = casa, raio = raio, estado = "parado", alvo = nil, ocupado = 0, prox = 0, especial = os.clock() + 5,
+		lento = 0, tonto = 0, fraco = 0, dot = nil, tipos = {}, vaga = 0,
 		danos = {}, onda = onda, grupo = grupo, passeio = nil, golpes = 0, morto = false, investida = nil,
 	}
 	vivos[e.id] = e
@@ -74,9 +76,37 @@ function Inimigos.remover(e: Inimigo)
 	e.part:Destroy()
 end
 
+-- aplica um estado; chefes resistem a atordoamento e lentidão
+function Inimigos.estado(e: Inimigo, tipo: string, dura: number, por: Player, dano: number)
+	if e.morto or tipo == "" then return end
+	local agora = os.clock()
+	if e.def.chefe and (tipo == "atordoa" or tipo == "lento") then dura *= 0.35 end
+	e.tipos[tipo] = agora + dura
+	if tipo == "atordoa" then
+		if not e.def.chefe or not e.investida then e.tonto = math.max(e.tonto, agora + dura) end
+	elseif tipo == "lento" then
+		e.lento = agora + dura
+	elseif tipo == "fraco" then
+		e.fraco = agora + dura
+	else
+		e.dot = { por = por, dano = dano, ate = agora + dura, prox = agora + 1, tipo = tipo }
+	end
+	e.part:SetAttribute("Estado", tipo .. ":" .. string.format("%.1f", dura) .. ":" .. string.format("%.2f", agora % 1000))
+end
+function Inimigos.tem(e: Inimigo, tipo: string): boolean
+	return (e.tipos[tipo] or 0) > os.clock()
+end
+function Inimigos.puxar(e: Inimigo, para: Vector3, quanto: number)
+	if e.morto or e.def.chefe then return end
+	local d = plano(para - e.pos)
+	if d.Magnitude < 3 then return end
+	local q = e.pos + d.Unit * math.min(quanto, d.Magnitude - 2.5)
+	e.pos = Mapa.chao(q.X, q.Z)
+end
+
 function Inimigos.ferir(e: Inimigo, j: Player, dano: number, critico: boolean)
 	if e.morto then return end
-	dano = math.floor(dano * rng:NextNumber(0.92, 1.08))
+	dano = math.max(1, math.floor(dano * rng:NextNumber(0.92, 1.08) * (if e.fraco > os.clock() then 1.2 else 1)))
 	e.vida -= dano
 	e.danos[j] = (e.danos[j] or 0) + dano
 	if not e.alvo then e.alvo = j end
@@ -111,6 +141,7 @@ function Inimigos.ferirJogador(j: Player, dano: number, de: Vector3)
 		Rede.Efeito:FireClient(j, "esquivou", {})
 		return
 	end
+	dano *= 1 - Fichas.bonus(j, "escudo")
 	h:TakeDamage(dano)
 	Rede.Efeito:FireClient(j, "dano", { dano = math.floor(dano), de = de })
 end
@@ -189,7 +220,7 @@ local function bater(e: Inimigo, alvo: Player)
 	e.ocupado = os.clock() + def.preparo + 0.35
 	e.prox = os.clock() + def.preparo + (if def.chefe then rng:NextNumber(1.5, 2.3) else rng:NextNumber(0.8, 1.3))
 	task.delay(def.preparo, function()
-		if e.morto then return end
+		if e.morto or e.tonto > os.clock() then return end -- atordoar interrompe o golpe
 		local _, r = Fichas.humanoide(alvo)
 		if r and plano(r.Position - e.pos).Magnitude <= def.alcance + 2.5 and math.abs(r.Position.Y - e.pos.Y) < 9 + def.escala * 3 then
 			Inimigos.ferirJogador(alvo, Regras.danoInimigo(def), e.pos)
@@ -264,6 +295,21 @@ function Inimigos.passo(dt: number)
 			continue
 		end
 		local def = e.def
+		local dot = e.dot
+		if dot then
+			if agora > dot.ate + 0.05 or dot.por.Parent ~= Players then
+				e.dot = nil
+			elseif agora >= dot.prox then
+				dot.prox += 1
+				Inimigos.ferir(e, dot.por, dot.dano, false)
+				if e.morto then continue end
+			end
+		end
+		if e.tonto > agora then
+			e.part.CFrame = CFrame.lookAt(e.pos, e.pos + e.dir)
+			continue
+		end
+		local freio = if e.lento > agora then 0.5 else 1
 		local inv = e.investida
 		if inv then
 			local q = e.pos + inv.dir * 95 * dt
@@ -277,7 +323,7 @@ function Inimigos.passo(dt: number)
 			if agora > inv.ate then e.investida = nil end
 		elseif agora >= e.ocupado then
 			local alvo, apos, dist = escolherAlvo(e, jogadores)
-			local limite = if e.onda then math.huge elseif def.chefe then 85 else 95
+			local limite = if e.onda then math.huge elseif def.chefe then 85 else 80
 			if alvo and apos and plano(e.pos - e.casa).Magnitude < limite and e.estado ~= "voltando" then
 				e.alvo = alvo
 				if def.chefe and agora > e.especial then
@@ -286,7 +332,7 @@ function Inimigos.passo(dt: number)
 					e.dir = if plano(apos - e.pos).Magnitude > 0.2 then plano(apos - e.pos).Unit else e.dir
 					if agora > e.prox and vezDeBater(e, alvo) then bater(e, alvo) end
 				else
-					andar(e, apos, def.vel * (if def.chefe and e.vida < e.vidaMax * 0.4 then 1.3 else 1), dt)
+					andar(e, apos, def.vel * freio * (if def.chefe and e.vida < e.vidaMax * 0.4 then 1.3 else 1), dt)
 				end
 			else
 				e.alvo = nil
@@ -323,9 +369,18 @@ function Inimigos.iniciar()
 		local casa = Mapa.chao(c.x, c.z)
 		local grupo: { Inimigo } = {}
 		local def = Config.Inimigos[c.tipo]
+		-- cada monstro tem sua vaga, em espiral, longe das outras: ninguém nasce amontoado
 		local function nascer()
-			local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, c.r)
-			Inimigos.criar(c.tipo, c.x + math.cos(a) * d, c.z + math.sin(a) * d, casa, c.r, grupo)
+			local livre = 1
+			for i = 1, c.n do
+				local usada = false
+				for _, o in grupo do if o.vaga == i then usada = true end end
+				if not usada then livre = i; break end
+			end
+			local a, d = livre * 2.4, if c.n == 1 then 0 else c.r * math.sqrt((livre - 0.35) / c.n)
+			local x, z = c.x + math.cos(a) * d, c.z + math.sin(a) * d
+			local e = Inimigos.criar(c.tipo, x, z, if c.n == 1 then casa else Mapa.chao(x, z), if c.n == 1 then c.r else 9, grupo)
+			e.vaga = livre
 		end
 		for _ = 1, c.n do nascer() end
 		task.spawn(function()
