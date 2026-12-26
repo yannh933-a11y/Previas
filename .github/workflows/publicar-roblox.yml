@@ -2,7 +2,7 @@ name: Publicar RPG no Roblox
 on:
   push:
     branches: [rpg-roblox]
-    paths: ["testes/jogo/**", "testes/ferramentas/montar.py", ".github/workflows/publicar-roblox.yml"]
+    paths: ["testes/jogo/**", "testes/ferramentas/montar.py", "testes/publicar.txt", ".github/workflows/publicar-roblox.yml"]
   workflow_dispatch:
 permissions:
   contents: read
