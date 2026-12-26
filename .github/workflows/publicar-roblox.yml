@@ -24,20 +24,23 @@ jobs:
           path: rpg.rbxlx
       - name: Publicar
         run: |
-          if [ -z "$CHAVE" ] || [ -z "$LUGAR" ]; then
-            echo "::warning::Faltam os secrets ROBLOX_API_KEY e ROBLOX_PLACE_ID. O jogo foi montado, mas não publicado."
+          FALTA=""
+          [ -z "$CHAVE" ] && FALTA="$FALTA ROBLOX_API_KEY"
+          [ -z "$LUGAR" ] && FALTA="$FALTA ROBLOX_PLACE_ID"
+          if [ -n "$FALTA" ]; then
+            echo "::warning::Falta salvar:$FALTA. O jogo foi montado, mas não publicado."
             exit 0
           fi
           curl -sS --fail-with-body --request PATCH "https://apis.roblox.com/assets/v1/assets/$LUGAR" \
             --header "x-api-key: $CHAVE" \
             --form-string "request={\"assetId\": $LUGAR, \"assetType\": \"Place\", \"published\": true}" \
-            --form "fileContent=@rpg.rbxlx;type=application/xml" -o resposta.json || { cat resposta.json; exit 1; }
+            --form "fileContent=@rpg.rbxlx;type=application/xml" -o resposta.json || { echo "::error::Roblox recusou o envio: $(head -c 400 resposta.json)"; exit 1; }
           OP=$(python3 -c "import json;print(json.load(open('resposta.json'))['path'].split('/')[-1])")
           for i in $(seq 1 30); do
             sleep 5
             curl -sS --header "x-api-key: $CHAVE" "https://apis.roblox.com/assets/v1/operations/$OP" -o op.json
             FIM=$(python3 -c "import json;d=json.load(open('op.json'));print('erro' if d.get('error') else 'ok' if d.get('done') else '')")
-            if [ "$FIM" = ok ]; then echo "Publicado."; exit 0; fi
-            if [ "$FIM" = erro ]; then cat op.json; exit 1; fi
+            if [ "$FIM" = ok ]; then echo "::notice::Publicado no Roblox."; exit 0; fi
+            if [ "$FIM" = erro ]; then echo "::error::Roblox recusou: $(head -c 400 op.json)"; exit 1; fi
           done
           echo "O Roblox não confirmou em 150 segundos."; cat op.json; exit 1
