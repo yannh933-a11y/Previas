@@ -96,6 +96,50 @@ function acoes.equipar(j, v)
 	f.slots[f.raca] = b
 	Fichas.marcar(j)
 end
+local function levar(j: Player, x: number, z: number, nome: string)
+	local alvo = Mapa.chao(x, z, 4)
+	Fichas.invencivel[j] = os.clock() + 3
+	pcall(function() j:RequestStreamAroundAsync(alvo, 4) end)
+	local _, r = Fichas.humanoide(j)
+	if r then r.CFrame = CFrame.new(alvo) end
+	Rede.Efeito:FireClient(j, "viagem", { nome = nome })
+end
+
+-- painel do dono. Todo pedido passa por Fichas.dono antes de qualquer coisa
+function acoes.dono(j, v)
+	if not Fichas.dono(j) or type(v) ~= "table" then return end
+	local op, x = v.op, v.v
+	if op == "modo" then
+		Fichas.modoTeste(j, x == true)
+		return
+	end
+	local f, t = Fichas.de(j), Fichas.testando(j)
+	if not f or not t then return end
+	if op == "raca" and type(x) == "string" and Config.RacaPorId[x] then
+		f.raca, f.pendente = x, ""
+	elseif op == "nivel" and type(x) == "number" and x % 1 == 0 and x >= 1 and x <= Config.NIVEL_MAX then
+		f.nivel, f.xp = x, 0
+	elseif op == "rank" and type(x) == "number" and x % 1 == 0 and x >= 0 and x <= Config.RANK_MAX then
+		f.ranks[f.raca] = x
+	elseif op == "arma" and type(x) == "string" and Config.ArmaPorId[x] then
+		f.arma = x
+	elseif op == "imortal" then
+		t.imortal = x == true
+	elseif op == "semRecarga" then
+		t.semRecarga = x == true
+	elseif op == "missao" and type(x) == "number" and Config.Missoes[x] then
+		f.missao, f.mEstado, f.mProg = x, "ativa", 0
+	elseif op == "lugar" and type(x) == "number" and Config.Acampamentos[x] then
+		local c = Config.Acampamentos[x]
+		levar(j, c.x + (if c.n == 1 then 44 else 0), c.z + (if c.n == 1 then 20 else 0), Config.Inimigos[c.tipo].nome)
+	elseif op == "vila" then
+		levar(j, 0, -58, "Vila Aurora")
+	else
+		return
+	end
+	Fichas.aplicar(j, true)
+end
+
 function acoes.viajar(j, id)
 	local f = Fichas.de(j)
 	local h, r = Fichas.humanoide(j)
@@ -107,12 +151,7 @@ function acoes.viajar(j, id)
 	if not perto then return end
 	for _, p in Config.Pedras do
 		if p.id == id then
-			local alvo = Mapa.chao(p.x + 7, p.z + 7, 4)
-			Fichas.invencivel[j] = os.clock() + 3
-			pcall(function() j:RequestStreamAroundAsync(alvo, 4) end)
-			local _, r2 = Fichas.humanoide(j)
-			if r2 then r2.CFrame = CFrame.new(alvo) end
-			Rede.Efeito:FireClient(j, "viagem", { nome = p.nome })
+			levar(j, p.x + 7, p.z + 7, p.nome)
 		end
 	end
 end
@@ -206,6 +245,7 @@ local function entrar(j: Player)
 	end
 	while not mundoPronto do task.wait(0.2) end
 	if j.Parent ~= Players then return end
+	if Fichas.dono(j) then j:SetAttribute("Dono", true) end -- só mostra o botão; não dá permissão
 	Fichas.aplicar(j)
 	j:LoadCharacterAsync()
 end

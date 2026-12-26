@@ -389,7 +389,7 @@ falso.UIS = UIS
 local SG = { SetCoreGuiEnabled = function() end }
 
 local function lado(run)
-	local g = { JobId = "servidor-1", IsLoaded = function() return true end, BindToClose = function(_, f) falso.fechar = f end }
+	local g = { JobId = "servidor-1", CreatorId = 777, CreatorType = Enum.CreatorType.User, IsLoaded = function() return true end, BindToClose = function(_, f) falso.fechar = f end }
 	local s = { Players = Players, RunService = run, ReplicatedStorage = RS, Lighting = Lighting, DataStoreService = DSS, TweenService = Tween, Debris = Debris, SoundService = novo("SoundService"), UserInputService = UIS, StarterGui = SG }
 	function g.GetService(_, n) return s[n] or error("serviço " .. n) end
 	return g

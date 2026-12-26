@@ -106,7 +106,9 @@ function Combate.habilidade(j: Player, slot: number)
 	if not p or f.nivel < p.nivel then return end
 	local id = raca .. i
 	if agora < (t.poder[id] or 0) then return end
-	t.poder[id] = agora + p.recarga - 0.12
+	local teste = Fichas.testando(j)
+	local recarga = if teste and teste.semRecarga then 0.4 else p.recarga
+	t.poder[id] = agora + recarga - 0.12
 	t.golpe = math.max(t.golpe, agora + p.trava)
 	-- risco: parado e sem esquiva até o golpe sair
 	Fichas.travar(j, p.trava)
@@ -133,7 +135,7 @@ function Combate.habilidade(j: Player, slot: number)
 		end
 	end
 	Inimigos.avisarPerto(origem, 280, "poder", { quem = j.UserId, raca = f.raca, i = i, pos = Mapa.chao(centro.X, centro.Z), dir = dir, pts = pontos })
-	Rede.Efeito:FireClient(j, "recarga", { i = slot, t = p.recarga })
+	Rede.Efeito:FireClient(j, "recarga", { i = slot, t = recarga })
 
 	task.delay(p.atraso, function()
 		local h2, r2 = Fichas.humanoide(j)

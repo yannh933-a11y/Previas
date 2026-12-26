@@ -123,6 +123,9 @@ local tOuro = texto(pStatus, "", UDim2.fromOffset(234, 28), UDim2.fromOffset(10,
 gMenu = grupo(UDim2.fromOffset(150, 38), UDim2.fromOffset(8, 110), Vector2.zero)
 local bPod = botao(gMenu, "📖 Poderes", UDim2.fromOffset(130, 36), UDim2.new(), CARTAO, function() Interface.npc("poderes") end)
 bPod.TextSize = 15
+local bDono = botao(gMenu, "🛠️ Testes", UDim2.fromOffset(130, 36), UDim2.fromOffset(136, 0), CARTAO, function() Interface.npc("dono") end)
+bDono.TextSize = 15
+bDono.Visible = false
 local novidade = criar("Frame", bPod, { Size = UDim2.fromOffset(12, 12), Position = UDim2.new(1, -8, 0, -4), BackgroundColor3 = SANGUE, BorderSizePixel = 0, Visible = false })
 canto(novidade, 6)
 local vistoNivel = 0
@@ -521,9 +524,75 @@ local function telaViagem(c: Frame, aqui: string)
 	end
 end
 
+-- painel de testes: o servidor recusa estes pedidos de qualquer conta que não seja a do dono
+local abaDono = 1
+local ABAS = { "Raça", "Nível e armas", "Lugares", "Missões" }
+local function telaDono(c: Frame)
+	local t = ficha.teste
+	local function pedir(op: string, v: any)
+		return function() enviar("dono", { op = op, v = v }) end
+	end
+	if not t then
+		texto(c, "Liga uma ficha separada, com nível 40, todas as armas, todos os poderes, vida infinita e sem recarga.\n\nSeu progresso de verdade fica guardado e volta igual quando você desligar ou sair.", UDim2.fromOffset(500, 130), UDim2.fromOffset(20, 56), 16, CLARO, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		botao(c, "Ligar modo de teste", UDim2.fromOffset(280, 56), UDim2.fromOffset(130, 220), VERDE, pedir("modo", true)).TextSize = 20
+		return
+	end
+	for i, nome in ABAS do
+		botao(c, nome, UDim2.fromOffset(120, 34), UDim2.fromOffset(20 + (i - 1) * 126, 50), if i == abaDono then SANGUE else CARTAO, function()
+			abaDono = i
+			Interface.npc("dono")
+		end).TextSize = 14
+	end
+	local function grade(i: number, colunas: number, larg: number, alt: number, y: number): (UDim2, UDim2)
+		return UDim2.fromOffset(larg, alt), UDim2.fromOffset(20 + ((i - 1) % colunas) * (larg + 6), y + ((i - 1) // colunas) * (alt + 6))
+	end
+	if abaDono == 1 then
+		for i, r in Config.Racas do
+			local tam, pos = grade(i, 5, 95, 52, 94)
+			botao(c, r.nome, tam, pos, if ficha.raca == r.id then rgb(150, 112, 50) else r.cor:Lerp(FUNDO, 0.6), pedir("raca", r.id)).TextSize = 14
+		end
+		texto(c, "Despertar", UDim2.fromOffset(120, 24), UDim2.fromOffset(20, 214), 15, OURO, { Font = TITULO })
+		for n = 0, Config.RANK_MAX do
+			local tam, pos = grade(n + 1, 6, 78, 40, 240)
+			botao(c, tostring(n), tam, pos, if (ficha.ranks[ficha.raca] or 0) == n then rgb(150, 112, 50) else CARTAO, pedir("rank", n))
+		end
+	elseif abaDono == 2 then
+		for i, n in { 1, 4, 8, 13, 18, 24, 40 } do
+			local tam, pos = grade(i, 7, 66, 38, 94)
+			botao(c, "Nv " .. n, tam, pos, if ficha.nivel == n then rgb(150, 112, 50) else CARTAO, pedir("nivel", n)).TextSize = 14
+		end
+		for i, a in Config.Armas do
+			local tam, pos = grade(i, 3, 163, 44, 142)
+			botao(c, a.nome, tam, pos, if ficha.arma == a.id then rgb(150, 112, 50) else CARTAO, pedir("arma", a.id)).TextSize = 14
+		end
+		botao(c, if t.imortal then "Vida infinita: sim" else "Vida infinita: não", UDim2.fromOffset(247, 40), UDim2.fromOffset(20, 246), if t.imortal then VERDE else APAGADO, pedir("imortal", not t.imortal)).TextSize = 15
+		botao(c, if t.semRecarga then "Sem recarga: sim" else "Sem recarga: não", UDim2.fromOffset(247, 40), UDim2.fromOffset(273, 246), if t.semRecarga then VERDE else APAGADO, pedir("semRecarga", not t.semRecarga)).TextSize = 15
+	elseif abaDono == 3 then
+		for i, a in Config.Acampamentos do
+			local d = Config.Inimigos[a.tipo]
+			local tam, pos = grade(i, 3, 163, 32, 94)
+			botao(c, string.split(d.nome, ",")[1], tam, pos, if d.chefe then SANGUE else CARTAO, pedir("lugar", i)).TextSize = 13
+		end
+		local tam, pos = grade(15, 3, 163, 32, 94)
+		botao(c, "Vila Aurora", tam, pos, AZUL, pedir("vila", true)).TextSize = 13
+	else
+		for i, m in Config.Missoes do
+			local tam, pos = grade(i, 3, 163, 32, 94)
+			botao(c, i .. ". " .. m.titulo, tam, pos, if ficha.missao == i then rgb(150, 112, 50) else CARTAO, pedir("missao", i)).TextSize = 12
+		end
+	end
+	botao(c, "Desligar e voltar ao meu progresso", UDim2.fromOffset(500, 30), UDim2.fromOffset(20, 292), APAGADO, pedir("modo", false)).TextSize = 14
+end
+
 local verLoja = false
 function Interface.npc(id: string)
 	if not ficha.missao or not podeFechar then return end
+	if id == "dono" then
+		if ficha.raca == "" then return end
+		Interface.npcAberto = id
+		telaDono(abrir("Painel do Dono", OURO, true))
+		return
+	end
 	if id == "poderes" or string.sub(id, 1, 6) == "pedra:" then
 		if ficha.raca == "" then return end
 		Interface.npcAberto = id
@@ -606,6 +675,9 @@ end
 ---------------------------------------------------------------- atualização
 function Interface.estado(f: { [string]: any })
 	ficha = f
+	bDono.Visible = Players.LocalPlayer:GetAttribute("Dono") == true
+	bDono.Text = if f.teste then "🛠️ Teste ligado" else "🛠️ Testes"
+	bDono.BackgroundColor3 = if f.teste then rgb(150, 112, 50) else CARTAO
 	local r = Config.RacaPorId[f.raca]
 	tNivel.Text = tostring(f.nivel)
 	if r then

@@ -94,6 +94,9 @@ function Fichas.carregar(j: Player): Ficha?
 	return f
 end
 
+-- modo de teste do dono: enquanto ligado, "ativas" guarda uma cópia e a ficha real fica aqui, intocada
+local reais: { [Player]: Ficha } = {}
+
 local gravando = 0
 function Fichas.pendentes(): number
 	return gravando
@@ -102,7 +105,7 @@ end
 local function gravarJa(j: Player, f: any, soltar: boolean)
 	for tentativa = 1, 3 do
 		-- quem já saiu é salvo por outro pedido; este não pode recolocar a trava
-		if not soltar and ativas[j] ~= f then return end
+		if not soltar and (reais[j] or ativas[j]) ~= f then return end
 		local ok, erro = pcall(function()
 			loja:UpdateAsync(chave(j), function(antigo: any)
 				local reg = if type(antigo) == "table" then antigo else {}
@@ -126,8 +129,9 @@ function Fichas.gravar(j: Player, f: any, soltar: boolean)
 end
 
 function Fichas.sair(j: Player)
-	local f = ativas[j]
+	local f = reais[j] or ativas[j] -- o que se faz no modo de teste nunca é salvo
 	ativas[j] = nil
+	reais[j] = nil
 	sujas[j] = nil
 	Fichas.invencivel[j] = nil
 	Fichas.reforco[j] = nil
@@ -137,6 +141,32 @@ end
 
 function Fichas.de(j: Player): Ficha?
 	return ativas[j]
+end
+-- só a conta que criou o jogo. A conferência é do servidor: o celular não tem como fingir
+function Fichas.dono(j: Player): boolean
+	return game.CreatorType == Enum.CreatorType.User and game.CreatorId > 0 and j.UserId == game.CreatorId
+end
+function Fichas.testando(j: Player): { imortal: boolean, semRecarga: boolean }?
+	return if reais[j] then ativas[j].teste else nil
+end
+function Fichas.modoTeste(j: Player, ligar: boolean)
+	local f = ativas[j]
+	if not f or not Fichas.dono(j) or ligar == (reais[j] ~= nil) then return end
+	if ligar then
+		if f.raca == "" or f.pendente ~= "" then return end
+		reais[j] = f
+		local t = copiar(f)
+		t.teste = { imortal = true, semRecarga = true }
+		t.nivel, t.xp, t.ouro, t.giros, t.essencias, t.pocoes = Config.NIVEL_MAX, 0, 999999, 99, 99, Config.MAX_POCOES
+		for _, a in Config.Armas do t.armas[a.id] = true end
+		for _, p in Config.Pedras do t.pedras[p.id] = true end
+		ativas[j] = t
+	else
+		ativas[j] = reais[j]
+		reais[j] = nil
+	end
+	Fichas.reforco[j] = nil
+	Fichas.aplicar(j, true)
 end
 function Fichas.todas(): { [Player]: Ficha }
 	return ativas
@@ -233,7 +263,7 @@ task.spawn(function()
 	while true do
 		task.wait(60)
 		for j, f in table.clone(ativas) do
-			task.spawn(Fichas.gravar, j, f, false)
+			task.spawn(Fichas.gravar, j, reais[j] or f, false)
 		end
 	end
 end)

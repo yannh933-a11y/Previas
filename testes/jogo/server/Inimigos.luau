@@ -137,6 +137,8 @@ end
 function Inimigos.ferirJogador(j: Player, dano: number, de: Vector3)
 	local h, r = Fichas.humanoide(j)
 	if not h or not r then return end
+	local t = Fichas.testando(j)
+	if t and t.imortal then return end
 	if (Fichas.invencivel[j] or 0) > os.clock() then
 		Rede.Efeito:FireClient(j, "esquivou", {})
 		return

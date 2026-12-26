@@ -350,6 +350,50 @@ F.entrar(1)
 andar(70, false)
 teste("trava de outro servidor protege o progresso", F.expulso ~= nil and F.banco["j_1"].d.nivel == antes[1])
 
+-- painel do dono (conta 777); a conta 1 é um jogador comum
+do
+	local function pede(j, op, v) F.reqS(P.shared.Rede).Acao.OnServerEvent:Fire(j, "dono", { op = op, v = v }) andar(0.2, false) end
+	F.banco["j_1"].trava = nil
+	local comum = F.entrar(1)
+	andar(4, false)
+	local fc = Fichas.de(comum)
+	local rc, nc = fc.raca, fc.nivel
+	comum:SetAttribute("Dono", true) -- tentativa de fingir pelo celular
+	pede(comum, "modo", true) pede(comum, "raca", "celestial") pede(comum, "nivel", 40) pede(comum, "arma", "ignea")
+	fc = Fichas.de(comum)
+	teste("jogador comum não usa o painel do dono", fc.raca == rc and fc.nivel == nc and not fc.teste and Fichas.testando(comum) == nil)
+	F.sair(comum) andar(1, false)
+	F.banco["j_777"] = { d = { nivel = 3, raca = "goblin", ouro = 77 } }
+	local dono = F.entrar(777)
+	andar(4, false)
+	pede(dono, "raca", "celestial")
+	teste("painel só age com o modo ligado", Fichas.de(dono).raca == "goblin")
+	pede(dono, "modo", true)
+	local t = Fichas.de(dono)
+	local armas = 0
+	for _ in t.armas do armas += 1 end
+	teste("modo de teste: nível máximo e todas as armas", t.nivel == Config.NIVEL_MAX and armas == #Config.Armas)
+	local todas = true
+	for _, r in Config.Racas do pede(dono, "raca", r.id) if Fichas.de(dono).raca ~= r.id or dono:GetAttribute("Raca") ~= r.id then todas = false end end
+	teste("dono vira qualquer raça", todas)
+	local h = dono.Character.Humanoid
+	Inimigos.ferirJogador(dono, 1e6, Vector3.new(0, 0, 0))
+	teste("vida infinita", h.Health > 0)
+	pede(dono, "lugar", 14)
+	teste("dono vai direto ao chefe", (dono.Character.HumanoidRootPart.Position - Mapa.chao(-850, -862)).Magnitude < 60)
+	pede(dono, "nivel", 1e9) pede(dono, "missao", 99) pede(dono, "raca", {})
+	teste("painel recusa valor inválido", Fichas.de(dono).nivel == Config.NIVEL_MAX)
+	andar(62, false) -- passa por um salvamento automático
+	local g1 = F.banco["j_777"].d
+	F.sair(dono) andar(1, false)
+	local g2 = F.banco["j_777"].d
+	teste("teste nunca é salvo: progresso real intacto", g1.nivel == 3 and g2.nivel == 3 and g2.raca == "goblin" and g2.ouro == 77 and g2.teste == nil and F.banco["j_777"].trava == nil)
+	dono = F.entrar(777) andar(4, false)
+	pede(dono, "modo", true) pede(dono, "modo", false)
+	teste("desligar devolve a ficha real", Fichas.de(dono).nivel == 3 and Fichas.de(dono).raca == "goblin")
+	F.sair(dono) andar(1, false)
+end
+
 -- último jogador sai e o servidor desliga na mesma hora, com o DataStore falhando uma vez
 F.banco["j_1"].trava = nil
 local bot3 = F.entrar(1)
