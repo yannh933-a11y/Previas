@@ -6,12 +6,15 @@ Não precisa instalar nada.
 """
 import json
 import pathlib
+import re
 import sys
 from xml.sax.saxutils import escape
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 JOGO = RAIZ / "jogo"
 contador = 0
+# Trava pedida pelo dono: nada que cobre Robux ou ponha a conta em risco pode ser publicado.
+PROIBIDO = re.compile(r"MarketplaceService|Prompt\w*Purchase|InsertService|HttpService|TeleportService|AdService|loadstring|require\(\s*\d", re.I)
 
 
 def item(classe, nome, props="", filhos=""):
@@ -30,6 +33,9 @@ def pasta(origem, nome):
             if base.endswith(sufixo):
                 base, classe = base[: -len(sufixo)], c
         codigo = arq.read_text(encoding="utf-8")
+        achado = PROIBIDO.search(codigo)
+        if achado:
+            sys.exit(f"Bloqueado: {arq.name} usa {achado.group(0)}. Este jogo nao vende nada nem carrega codigo de fora.")
         filhos += item(classe, base, f'<ProtectedString name="Source">{escape(codigo)}</ProtectedString>')
         mapa.append({"name": base, "className": classe, "filePaths": [str(arq.relative_to(RAIZ))]})
     return item("Folder", nome, "", filhos), {"name": nome, "className": "Folder", "children": mapa}
