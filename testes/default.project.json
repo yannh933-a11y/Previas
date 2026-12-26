@@ -1,0 +1,15 @@
+{
+  "name": "RPG da Roleta",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false } },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "Lighting": { "$properties": { "Technology": "ShadowMap", "GlobalShadows": true } },
+    "ReplicatedStorage": { "Shared": { "$path": "jogo/shared" } },
+    "ServerScriptService": { "Server": { "$path": "jogo/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMaxZoomDistance": 45.0 },
+      "StarterPlayerScripts": { "Client": { "$path": "jogo/client" } }
+    }
+  }
+}

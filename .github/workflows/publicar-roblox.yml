@@ -2,7 +2,7 @@ name: Publicar RPG no Roblox
 on:
   push:
     branches: [rpg-roblox]
-    paths: ["testes/jogo/**", "testes/ferramentas/montar.py", "testes/publicar.txt", ".github/workflows/publicar-roblox.yml"]
+    paths: ["testes/jogo/**", "testes/ferramentas/montar.py", "testes/publicar.txt", "testes/default.project.json", ".github/workflows/publicar-roblox.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,18 +11,24 @@ jobs:
   publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      CHAVE: ${{ secrets.ROBLOX_API_KEY }}
-      LUGAR: ${{ secrets.ROBLOX_PLACE_ID }}
     steps:
       - uses: actions/checkout@v4
-      - name: Montar o jogo
-        run: python3 testes/ferramentas/montar.py rpg.rbxlx
+      - name: Trava contra compras e codigo de fora
+        run: python3 testes/ferramentas/montar.py /tmp/conferencia.rbxlx
+      - name: Montar o jogo com o Rojo
+        run: |
+          curl -sSfL -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.4.4/rojo-7.4.4-linux-x86_64.zip
+          unzip -q rojo.zip -d rojo-bin
+          ./rojo-bin/rojo build testes/default.project.json -o rpg.rbxl
+          ls -la rpg.rbxl
       - uses: actions/upload-artifact@v4
         with:
           name: rpg
-          path: rpg.rbxlx
+          path: rpg.rbxl
       - name: Publicar
+        env: # a chave so existe neste passo
+          CHAVE: ${{ secrets.ROBLOX_API_KEY }}
+          LUGAR: ${{ secrets.ROBLOX_PLACE_ID }}
         run: |
           FALTA=""
           [ -z "$CHAVE" ] && FALTA="$FALTA ROBLOX_API_KEY"
@@ -34,7 +40,7 @@ jobs:
           curl -sS --fail-with-body --request PATCH "https://apis.roblox.com/assets/v1/assets/$LUGAR" \
             --header "x-api-key: $CHAVE" \
             --form-string "request={\"assetId\": $LUGAR, \"assetType\": \"Place\", \"published\": true}" \
-            --form "fileContent=@rpg.rbxlx;type=application/xml" -o resposta.json || { echo "::error::Roblox recusou o envio: $(head -c 400 resposta.json)"; exit 1; }
+            --form "fileContent=@rpg.rbxl;type=application/octet-stream" -o resposta.json || { echo "::error::Roblox recusou o envio: $(head -c 400 resposta.json)"; exit 1; }
           OP=$(python3 -c "import json;print(json.load(open('resposta.json'))['path'].split('/')[-1])")
           for i in $(seq 1 30); do
             sleep 5
