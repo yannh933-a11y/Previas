@@ -1,0 +1,43 @@
+name: Publicar RPG no Roblox
+on:
+  push:
+    branches: [rpg-roblox]
+    paths: ["testes/jogo/**", "testes/ferramentas/montar.py", ".github/workflows/publicar-roblox.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publicar-roblox
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHAVE: ${{ secrets.ROBLOX_API_KEY }}
+      LUGAR: ${{ secrets.ROBLOX_PLACE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o jogo
+        run: python3 testes/ferramentas/montar.py rpg.rbxlx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpg
+          path: rpg.rbxlx
+      - name: Publicar
+        run: |
+          if [ -z "$CHAVE" ] || [ -z "$LUGAR" ]; then
+            echo "::warning::Faltam os secrets ROBLOX_API_KEY e ROBLOX_PLACE_ID. O jogo foi montado, mas não publicado."
+            exit 0
+          fi
+          curl -sS --fail-with-body --request PATCH "https://apis.roblox.com/assets/v1/assets/$LUGAR" \
+            --header "x-api-key: $CHAVE" \
+            --form-string "request={\"assetId\": $LUGAR, \"assetType\": \"Place\", \"published\": true}" \
+            --form "fileContent=@rpg.rbxlx;type=application/xml" -o resposta.json || { cat resposta.json; exit 1; }
+          OP=$(python3 -c "import json;print(json.load(open('resposta.json'))['path'].split('/')[-1])")
+          for i in $(seq 1 30); do
+            sleep 5
+            curl -sS --header "x-api-key: $CHAVE" "https://apis.roblox.com/assets/v1/operations/$OP" -o op.json
+            FIM=$(python3 -c "import json;d=json.load(open('op.json'));print('erro' if d.get('error') else 'ok' if d.get('done') else '')")
+            if [ "$FIM" = ok ]; then echo "Publicado."; exit 0; fi
+            if [ "$FIM" = erro ]; then cat op.json; exit 1; fi
+          done
+          echo "O Roblox não confirmou em 150 segundos."; cat op.json; exit 1

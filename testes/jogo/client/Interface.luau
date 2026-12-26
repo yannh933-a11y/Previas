@@ -1,0 +1,508 @@
+--!strict
+-- Telas do jogo, pensadas primeiro para o celular deitado.
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Regras = require(RS.Shared.Regras)
+local Efeitos = require(script.Parent.Efeitos)
+local Interface = {}
+
+local rgb = Color3.fromRGB
+local FUNDO, OURO, CLARO, FRACO = rgb(24, 20, 40), rgb(255, 205, 90), rgb(255, 255, 255), rgb(186, 180, 210)
+local VERDE, VERMELHO, AZUL = rgb(84, 196, 110), rgb(232, 72, 72), rgb(92, 150, 255)
+local TITULO, TEXTO = Enum.Font.FredokaOne, Enum.Font.GothamMedium
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RPG"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 5
+Interface.gui = gui
+local ficha: { [string]: any } = {}
+local enviar: (string, any?) -> () = function() end
+
+type P = { [string]: any }
+local function criar(classe: string, pai: Instance?, props: P): any
+	local o = Instance.new(classe) :: any
+	for k, v in props do o[k] = v end
+	o.Parent = pai
+	return o
+end
+local function canto(o: Instance, r: number) criar("UICorner", o, { CornerRadius = UDim.new(0, r) }) end
+local function borda(o: Instance, cor: Color3, g: number, t: number?): UIStroke
+	return criar("UIStroke", o, { Color = cor, Thickness = g, Transparency = t or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+local function painel(pai: Instance?, tam: UDim2, pos: UDim2, ancora: Vector2, props: P?): Frame
+	local f = criar("Frame", nil, { Size = tam, Position = pos, AnchorPoint = ancora, BackgroundColor3 = FUNDO, BackgroundTransparency = 0.18, BorderSizePixel = 0 })
+	for k, v in props or {} do f[k] = v end
+	canto(f, 12)
+	f.Parent = pai
+	return f
+end
+local function texto(pai: Instance?, t: string, tam: UDim2, pos: UDim2, letra: number, cor: Color3?, props: P?): TextLabel
+	local l = criar("TextLabel", nil, { Text = t, Size = tam, Position = pos, TextSize = letra, TextColor3 = cor or CLARO, BackgroundTransparency = 1, Font = TEXTO, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, RichText = true })
+	for k, v in props or {} do l[k] = v end
+	l.Parent = pai
+	return l
+end
+local function apertar(b: GuiObject)
+	local e = b:FindFirstChildOfClass("UIScale") or criar("UIScale", b, {})
+	e.Scale = 0.88
+	Efeitos.anima(e, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+end
+local function botao(pai: Instance?, t: string, tam: UDim2, pos: UDim2, cor: Color3, ao: () -> ()): TextButton
+	local b = criar("TextButton", nil, { Text = t, Size = tam, Position = pos, BackgroundColor3 = cor, Font = TITULO, TextSize = 17, TextColor3 = CLARO, AutoButtonColor = true, BorderSizePixel = 0, TextWrapped = true })
+	canto(b, 10)
+	criar("UIGradient", b, { Rotation = 90, Color = ColorSequence.new(CLARO, rgb(196, 190, 210)) })
+	b.Activated:Connect(function()
+		apertar(b)
+		Efeitos.som("tique")
+		ao()
+	end)
+	b.Parent = pai
+	return b
+end
+local function barra(pai: Instance, tam: UDim2, pos: UDim2, cor: Color3): (Frame, Frame)
+	local f = criar("Frame", pai, { Size = tam, Position = pos, BackgroundColor3 = rgb(12, 10, 20), BorderSizePixel = 0 })
+	canto(f, 8)
+	local e = criar("Frame", f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = cor, BorderSizePixel = 0 })
+	canto(e, 8)
+	criar("UIGradient", e, { Rotation = 90, Color = ColorSequence.new(CLARO, rgb(170, 165, 185)) })
+	return f, e
+end
+local function milhar(n: number): string
+	local s = tostring(math.floor(n))
+	local r = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (r:gsub("^%.", ""))
+end
+
+local escala = criar("UIScale", gui, {})
+local raiz = gui -- UIScale direto no ScreenGui não funciona em todos os aparelhos; os grupos abaixo usam a própria escala
+escala:Destroy()
+local grupos: { UIScale } = {}
+local function grupo(tam: UDim2, pos: UDim2, ancora: Vector2): Frame
+	local f = criar("Frame", raiz, { Size = tam, Position = pos, AnchorPoint = ancora, BackgroundTransparency = 1 })
+	table.insert(grupos, criar("UIScale", f, {}))
+	return f
+end
+local gAcao: Frame
+local function ajustar()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local v = cam.ViewportSize
+	local e = math.clamp(math.min(v.X / 860, v.Y / 400), 0.68, 1.4)
+	for _, g in grupos do g.Scale = e end
+	-- desvia do botão de pular do Roblox (70 px no celular, 120 px no tablet)
+	if gAcao and UIS.TouchEnabled then
+		local grande = math.min(v.X, v.Y) > 500
+		local lado, topo = if grande then 176 else 101, if grande then 216 else 96
+		gAcao.Position = UDim2.new(1, -8 - math.max(0, lado - 8 - 107 * e), 1, -8 - math.max(0, topo - 8 - 129 * e))
+	end
+end
+
+---------------------------------------------------------------- status
+local gStatus = grupo(UDim2.fromOffset(250, 96), UDim2.fromOffset(8, 6), Vector2.zero)
+local pStatus = painel(gStatus, UDim2.fromScale(1, 1), UDim2.new(), Vector2.zero)
+local corRaca = borda(pStatus, OURO, 2)
+local tNivel = texto(pStatus, "1", UDim2.fromOffset(44, 44), UDim2.fromOffset(8, 8), 22, OURO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = rgb(40, 34, 66) })
+canto(tNivel, 22)
+local tRaca = texto(pStatus, "Sem raça", UDim2.fromOffset(186, 20), UDim2.fromOffset(60, 6), 16, CLARO, { Font = TITULO, TextTruncate = Enum.TextTruncate.AtEnd })
+local fVida, eVida = barra(pStatus, UDim2.fromOffset(180, 16), UDim2.fromOffset(60, 28), VERMELHO)
+local tVida = texto(fVida, "", UDim2.fromScale(1, 1), UDim2.new(), 12, CLARO, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+local _, eXp = barra(pStatus, UDim2.fromOffset(180, 7), UDim2.fromOffset(60, 48), AZUL)
+local tOuro = texto(pStatus, "", UDim2.fromOffset(234, 28), UDim2.fromOffset(10, 62), 14, OURO)
+
+---------------------------------------------------------------- missão
+local gMissao = grupo(UDim2.fromOffset(236, 96), UDim2.new(1, -8, 0, 6), Vector2.new(1, 0))
+local pMissao = painel(gMissao, UDim2.fromScale(1, 1), UDim2.new(), Vector2.zero)
+borda(pMissao, OURO, 1, 0.5)
+local tMTit = texto(pMissao, "", UDim2.fromOffset(190, 20), UDim2.fromOffset(12, 6), 15, OURO, { Font = TITULO, TextTruncate = Enum.TextTruncate.AtEnd })
+local tMObj = texto(pMissao, "", UDim2.fromOffset(212, 34), UDim2.fromOffset(12, 26), 13, CLARO, { TextWrapped = true })
+local _, eMis = barra(pMissao, UDim2.fromOffset(212, 6), UDim2.fromOffset(12, 63), OURO)
+local tCont = texto(pMissao, "", UDim2.fromOffset(212, 18), UDim2.fromOffset(12, 73), 12, FRACO, { TextTruncate = Enum.TextTruncate.AtEnd })
+local seta = texto(pMissao, "▲", UDim2.fromOffset(24, 24), UDim2.new(1, -30, 0, 5), 18, OURO, { TextXAlignment = Enum.TextXAlignment.Center })
+
+function Interface.bussola(graus: number?, metros: number)
+	seta.Visible = graus ~= nil
+	if graus then seta.Rotation = graus end
+	Interface.distancia = metros
+end
+Interface.distancia = 0
+
+---------------------------------------------------------------- chefe, região e avisos
+local gChefe = grupo(UDim2.fromOffset(340, 44), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
+gChefe.Visible = false
+local tChefe = texto(gChefe, "", UDim2.new(1, 0, 0, 20), UDim2.new(), 16, CLARO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
+local fChefe, eChefe = barra(gChefe, UDim2.new(1, 0, 0, 14), UDim2.fromOffset(0, 24), rgb(200, 50, 200))
+borda(fChefe, OURO, 1.5)
+function Interface.chefe(nome: string?, fracao: number)
+	gChefe.Visible = nome ~= nil
+	if nome then
+		tChefe.Text = nome
+		eChefe.Size = eChefe.Size:Lerp(UDim2.fromScale(math.clamp(fracao, 0, 1), 1), 0.25)
+	end
+end
+
+local gFaixa = grupo(UDim2.fromOffset(520, 100), UDim2.fromScale(0.5, 0.3), Vector2.new(0.5, 0.5))
+local tFaixa = texto(gFaixa, "", UDim2.new(1, 0, 0, 48), UDim2.new(), 40, CLARO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, TextStrokeTransparency = 1 })
+local tSub = texto(gFaixa, "", UDim2.new(1, 0, 0, 24), UDim2.fromOffset(0, 48), 18, OURO, { TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, TextStrokeTransparency = 1 })
+local vezFaixa = 0
+function Interface.faixa(a: string, b: string, cor: Color3, dur: number?)
+	vezFaixa += 1
+	local minha = vezFaixa
+	tFaixa.Text, tSub.Text, tFaixa.TextColor3 = a, b, cor
+	tFaixa.TextSize = 58
+	Efeitos.anima(tFaixa, 0.35, { TextSize = 40, TextTransparency = 0, TextStrokeTransparency = 0.4 }, Enum.EasingStyle.Back)
+	Efeitos.anima(tSub, 0.5, { TextTransparency = 0, TextStrokeTransparency = 0.5 })
+	task.delay(dur or 2.2, function()
+		if minha ~= vezFaixa then return end
+		Efeitos.anima(tFaixa, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		Efeitos.anima(tSub, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	end)
+end
+
+local gAvisos = grupo(UDim2.fromOffset(330, 130), UDim2.new(0.5, 0, 0, 62), Vector2.new(0.5, 0))
+criar("UIListLayout", gAvisos, { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+local ordemAviso = 0
+function Interface.aviso(t: string, cor: Color3?)
+	ordemAviso += 1
+	local l = texto(gAvisos, t, UDim2.fromOffset(330, 24), UDim2.new(), 14, cor or CLARO, { TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0.25, BackgroundColor3 = FUNDO, LayoutOrder = ordemAviso, Font = TITULO, TextWrapped = true })
+	canto(l, 8)
+	local todos: { TextLabel } = {}
+	for _, c in gAvisos:GetChildren() do if c:IsA("TextLabel") then table.insert(todos, c) end end
+	if #todos > 4 then
+		table.sort(todos, function(a: TextLabel, b: TextLabel) return a.LayoutOrder < b.LayoutOrder end)
+		todos[1]:Destroy()
+	end
+	task.delay(2.6, function()
+		if not l.Parent then return end
+		Efeitos.anima(l, 0.3, { TextTransparency = 1, BackgroundTransparency = 1 })
+		task.wait(0.32)
+		l:Destroy()
+	end)
+end
+
+local dorTela = criar("Frame", gui, { Size = UDim2.new(1, 0, 1, 120), Position = UDim2.fromOffset(0, -60), BackgroundColor3 = rgb(200, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0, Active = false })
+function Interface.dor(forca: number)
+	dorTela.BackgroundTransparency = 1 - math.clamp(forca, 0.12, 0.42)
+	Efeitos.anima(dorTela, 0.45, { BackgroundTransparency = 1 })
+end
+
+---------------------------------------------------------------- botões de ação
+gAcao = grupo(UDim2.fromOffset(330, 230), UDim2.new(1, -8, 1, -8), Vector2.new(1, 1))
+type Btn = { b: TextButton, sombra: Frame, tempo: TextLabel, ate: number, dur: number, nivel: number, tranca: TextLabel }
+local btns: { [string]: Btn } = {}
+local function redondo(id: string, t: string, tecla: string, d: number, x: number, y: number, cor: Color3, nivel: number)
+	local b = criar("TextButton", gAcao, { Name = id, Text = "", Size = UDim2.fromOffset(d, d), Position = UDim2.new(1, -x, 1, -y), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = cor, BackgroundTransparency = 0.12, AutoButtonColor = false, BorderSizePixel = 0 })
+	criar("UICorner", b, { CornerRadius = UDim.new(1, 0) })
+	criar("UIGradient", b, { Rotation = 65, Color = ColorSequence.new(CLARO, rgb(120, 112, 150)) })
+	borda(b, CLARO, 2, 0.35)
+	texto(b, t, UDim2.new(1, -6, 1, -6), UDim2.fromOffset(3, 3), if d > 70 then 18 else 12, CLARO, { Name = "Nome", Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, TextStrokeTransparency = 0.6 })
+	if UIS.KeyboardEnabled then texto(b, tecla, UDim2.fromOffset(30, 14), UDim2.new(0.5, -15, 1, -8), 11, OURO, { TextXAlignment = Enum.TextXAlignment.Center, Font = TITULO, TextStrokeTransparency = 0.3 }) end
+	local s = criar("Frame", b, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(8, 6, 16), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 2 })
+	criar("UICorner", s, { CornerRadius = UDim.new(1, 0) })
+	local tp = texto(b, "", UDim2.fromScale(1, 1), UDim2.new(), 20, CLARO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3 })
+	local tr = texto(b, "Nv " .. nivel, UDim2.fromScale(1, 1), UDim2.new(), 13, FRACO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Visible = false })
+	btns[id] = { b = b, sombra = s, tempo = tp, ate = 0, dur = 1, nivel = nivel, tranca = tr }
+	return b
+end
+-- o canto inferior direito fica livre para o botão de pular do Roblox
+redondo("ataque", "Atacar", "Clique", 86, 150, 52, rgb(214, 70, 70), 1)
+redondo("esquiva", "Esquiva", "Q", 58, 236, 40, rgb(90, 110, 190), 1)
+redondo("h1", "Giro", "E", 58, 226, 112, rgb(80, 160, 230), 2)
+redondo("h2", "Queda Estelar", "R", 58, 158, 142, rgb(150, 90, 220), 6)
+redondo("h3", "Poder", "F", 66, 82, 162, rgb(235, 150, 40), 10)
+redondo("pocao", "Poção", "G", 50, 296, 78, rgb(70, 170, 100), 1)
+function Interface.recarga(id: string, t: number)
+	local b = btns[id]
+	if b then b.ate, b.dur = os.clock() + t, t end
+end
+function Interface.pronto(id: string): boolean
+	local b = btns[id]
+	return b ~= nil and os.clock() >= b.ate and (ficha.nivel or 1) >= b.nivel
+end
+function Interface.ligarBotoes(ao: (string) -> ())
+	for id, b in btns do
+		-- toque responde no aperto, sem esperar soltar
+		b.b.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				apertar(b.b)
+				ao(id)
+			end
+		end)
+	end
+end
+local function atualizarBotoes()
+	local agora = os.clock()
+	for id, b in btns do
+		local falta = b.ate - agora
+		local preso = (ficha.nivel or 1) < b.nivel
+		b.sombra.Visible = falta > 0 or preso
+		b.sombra.Size = UDim2.fromScale(1, 1)
+		b.sombra.BackgroundTransparency = if preso then 0.25 else 0.35 + 0.4 * (1 - math.clamp(falta / b.dur, 0, 1))
+		b.tempo.Text = if falta > 0 and not preso then (if falta < 1 then string.format("%.1f", falta) else tostring(math.ceil(falta))) else ""
+		b.tranca.Visible = preso
+	end
+end
+
+---------------------------------------------------------------- janela central
+local fundoJanela = criar("TextButton", gui, { Size = UDim2.new(1, 0, 1, 120), Position = UDim2.fromOffset(0, -60), BackgroundColor3 = rgb(6, 4, 14), BackgroundTransparency = 0.45, Text = "", AutoButtonColor = false, Visible = false, ZIndex = 20 })
+local gJanela = grupo(UDim2.fromOffset(540, 330), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+gJanela.ZIndex = 21
+gJanela.Visible = false
+local pJanela = painel(gJanela, UDim2.fromScale(1, 1), UDim2.new(), Vector2.zero, { BackgroundTransparency = 0.04 })
+local bordaJanela = borda(pJanela, OURO, 2)
+local corpoJanela = criar("Frame", pJanela, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+Interface.npcAberto = ""
+local podeFechar = true
+
+local function fechar()
+	podeFechar = true
+	Interface.npcAberto = ""
+	gJanela.Visible = false
+	fundoJanela.Visible = false
+end
+-- pedidos de fora não derrubam a janela da roleta, que exige uma resposta
+function Interface.fechar()
+	if podeFechar then fechar() end
+end
+fundoJanela.Activated:Connect(function() if podeFechar then fechar() end end)
+
+local function abrir(titulo: string, cor: Color3, comX: boolean): Frame
+	local nova = not gJanela.Visible
+	corpoJanela:ClearAllChildren()
+	podeFechar = comX
+	bordaJanela.Color = cor
+	texto(corpoJanela, titulo, UDim2.new(1, -80, 0, 34), UDim2.fromOffset(20, 10), 24, cor, { Font = TITULO, TextTruncate = Enum.TextTruncate.AtEnd })
+	if comX then botao(corpoJanela, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -50, 0, 10), rgb(110, 60, 80), fechar) end
+	gJanela.Visible, fundoJanela.Visible = true, true
+	if nova then
+		pJanela.Position = UDim2.fromOffset(0, 46)
+		Efeitos.anima(pJanela, 0.28, { Position = UDim2.new() }, Enum.EasingStyle.Back)
+	end
+	return corpoJanela
+end
+
+local function nomeNpc(id: string): string
+	for _, n in Config.NPCs do if n.id == id then return n.nome end end
+	return id
+end
+
+local function blocoMissao(c: Frame, npc: string, y: number): boolean
+	local m = Config.Missoes[ficha.missao]
+	if not m or m.npc ~= npc or ficha.mEstado == "ativa" then return false end
+	local nova = ficha.mEstado == "nova"
+	local p = painel(c, UDim2.fromOffset(500, 168), UDim2.fromOffset(20, y), Vector2.zero, { BackgroundColor3 = rgb(42, 36, 68), BackgroundTransparency = 0 })
+	texto(p, m.titulo, UDim2.fromOffset(330, 24), UDim2.fromOffset(14, 8), 18, OURO, { Font = TITULO })
+	texto(p, `Nível indicado: {m.nivel}`, UDim2.fromOffset(140, 24), UDim2.fromOffset(346, 8), 13, if ficha.nivel >= m.nivel then VERDE else VERMELHO, { TextXAlignment = Enum.TextXAlignment.Right })
+	texto(p, if nova then m.fala else m.fim, UDim2.fromOffset(472, 74), UDim2.fromOffset(14, 34), 15, CLARO, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+	texto(p, `+{milhar(m.xp)} XP   +{milhar(m.ouro)} ouro{if m.giros > 0 then `   +{m.giros} giro{if m.giros > 1 then "s" else ""}` else ""}`, UDim2.fromOffset(300, 40), UDim2.fromOffset(14, 118), 14, OURO)
+	botao(p, if nova then "Aceitar" else "Receber", UDim2.fromOffset(150, 42), UDim2.fromOffset(336, 116), if nova then VERDE else AZUL, function()
+		enviar(if nova then "aceitar" else "entregar", npc)
+		fechar()
+	end)
+	return true
+end
+
+local PAPO: { [string]: string } = {
+	lyra = "O vento mudou de lado hoje. Fique atento ao marcador dourado: ele mostra seu caminho.",
+	bren = "Se o chão ficar vermelho, use a esquiva. Coragem não para meteoro.",
+}
+
+local rolagem = Vector2.zero -- a lista não volta ao topo a cada compra
+local function lojaArmas(c: Frame, y: number)
+	local l = criar("ScrollingFrame", c, { Size = UDim2.fromOffset(504, 316 - y), Position = UDim2.fromOffset(20, y), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, CanvasSize = UDim2.fromOffset(0, (#Config.Armas + 1) * 54), CanvasPosition = rolagem })
+	l:GetPropertyChangedSignal("CanvasPosition"):Connect(function() if l.Parent then rolagem = l.CanvasPosition end end)
+	criar("UIListLayout", l, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	local function linha(ordem: number, nome: string, det: string, cor: Color3, bt: string, corB: Color3, ao: (() -> ())?)
+		local p = painel(l, UDim2.new(1, -10, 0, 48), UDim2.new(), Vector2.zero, { BackgroundColor3 = rgb(42, 36, 68), BackgroundTransparency = 0, LayoutOrder = ordem })
+		local s = criar("Frame", p, { Size = UDim2.fromOffset(6, 32), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = cor, BorderSizePixel = 0 })
+		canto(s, 3)
+		texto(p, nome, UDim2.fromOffset(300, 22), UDim2.fromOffset(26, 4), 16, CLARO, { Font = TITULO })
+		texto(p, det, UDim2.fromOffset(300, 18), UDim2.fromOffset(26, 25), 13, FRACO)
+		botao(p, bt, UDim2.fromOffset(128, 36), UDim2.new(1, -136, 0, 6), corB, ao or function() end).TextSize = 14
+	end
+	linha(0, "Poção de vida", `Cura 45%. Você tem {ficha.pocoes} de {Config.MAX_POCOES}`, VERDE, `{Config.PRECO_POCAO} ouro`, if ficha.ouro >= Config.PRECO_POCAO then VERDE else rgb(90, 84, 110), function() enviar("comprarPocao") end)
+	for i, a in Config.Armas do
+		local tem = ficha.armas[a.id]
+		local usa = ficha.arma == a.id
+		local da = ficha.nivel >= a.nivel and ficha.ouro >= a.preco
+		linha(i, a.nome, `Dano +{a.dano}   Nível {a.nivel}`, a.cor, if usa then "Em uso" elseif tem then "Equipar" else `{milhar(a.preco)} ouro`,
+			if usa then rgb(90, 84, 110) elseif tem then AZUL elseif da then VERDE else rgb(90, 84, 110), function() if not usa then enviar("arma", a.id) end end)
+	end
+end
+
+local function telaMira(c: Frame)
+	local r = Config.RacaPorId[ficha.raca]
+	if not r then return end
+	local rank = ficha.ranks[r.id] or 0
+	texto(c, `{r.nome} {string.rep("★", rank)}`, UDim2.fromOffset(250, 26), UDim2.fromOffset(20, 48), 20, r.cor, { Font = TITULO })
+	texto(c, `{r.tier}. {r.passiva}\nVida x{string.format("%.2f", r.vida * (1 + rank * r.evo))}   Dano x{string.format("%.2f", r.dano * (1 + rank * r.evo))}\nPoder: {r.ult}`, UDim2.fromOffset(250, 66), UDim2.fromOffset(20, 76), 13, CLARO, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+	if rank < Config.RANK_MAX then
+		local ess, ouro = Regras.custoDespertar(rank)
+		local da = ficha.essencias >= ess and ficha.ouro >= ouro
+		texto(c, `Despertar: +{math.floor(r.evo * 100 + 0.5)}% de vida e dano\nCusta {ess} essências (tem {ficha.essencias}) e {milhar(ouro)} ouro`, UDim2.fromOffset(250, 40), UDim2.fromOffset(20, 150), 13, FRACO, { TextWrapped = true })
+		botao(c, "Despertar raça", UDim2.fromOffset(240, 42), UDim2.fromOffset(20, 194), if da then rgb(150, 90, 220) else rgb(90, 84, 110), function() enviar("despertar") end)
+	else
+		texto(c, "Despertar máximo alcançado", UDim2.fromOffset(250, 40), UDim2.fromOffset(20, 170), 15, OURO, { Font = TITULO })
+	end
+	local gratis = ficha.giros > 0
+	botao(c, if gratis then `Girar roleta ({ficha.giros})` else `Girar por {Config.PRECO_GIRO} ouro`, UDim2.fromOffset(240, 50), UDim2.fromOffset(20, 250), if gratis or ficha.ouro >= Config.PRECO_GIRO then rgb(224, 150, 40) else rgb(90, 84, 110), function()
+		if ficha.giros > 0 or ficha.ouro >= Config.PRECO_GIRO then fechar() end
+		enviar("girar")
+	end)
+	texto(c, "Você escolhe se fica com a raça nova", UDim2.fromOffset(240, 18), UDim2.fromOffset(20, 302), 12, FRACO, { TextXAlignment = Enum.TextXAlignment.Center })
+	local p = painel(c, UDim2.fromOffset(244, 264), UDim2.fromOffset(278, 52), Vector2.zero, { BackgroundColor3 = rgb(42, 36, 68), BackgroundTransparency = 0 })
+	texto(p, "Chances reais", UDim2.fromOffset(200, 22), UDim2.fromOffset(12, 6), 15, OURO, { Font = TITULO })
+	for i, x in Config.Racas do
+		texto(p, x.nome, UDim2.fromOffset(150, 22), UDim2.fromOffset(12, 10 + i * 23), 14, x.cor:Lerp(CLARO, 0.25), { Font = TITULO })
+		texto(p, (tostring(x.chance):gsub("%.", ",")) .. "%", UDim2.fromOffset(70, 22), UDim2.fromOffset(160, 10 + i * 23), 14, CLARO, { TextXAlignment = Enum.TextXAlignment.Right })
+	end
+end
+
+local function telaContrato(c: Frame, y: number)
+	local i = ficha.contrato
+	local ct = Config.Contratos[i]
+	local aceito = ct ~= nil
+	if not ct then i = Regras.contratoPara(ficha.nivel); ct = Config.Contratos[i] end
+	local xp, ouro = Regras.recompensaContrato(i)
+	local feito = aceito and ficha.cProg >= ct.qtd
+	texto(c, `Contrato: {ct.qtd}x {Config.Inimigos[ct.alvo].nome}{if aceito then `  ({ficha.cProg}/{ct.qtd})` else ""}`, UDim2.fromOffset(330, 24), UDim2.fromOffset(20, y), 15, CLARO, { Font = TITULO, TextTruncate = Enum.TextTruncate.AtEnd })
+	texto(c, `+{milhar(xp)} XP   +{milhar(ouro)} ouro. Pode repetir quantas vezes quiser`, UDim2.fromOffset(340, 34), UDim2.fromOffset(20, y + 22), 13, OURO, { TextWrapped = true })
+	botao(c, if feito then "Receber" elseif aceito then "Em andamento" else "Aceitar", UDim2.fromOffset(150, 42), UDim2.fromOffset(370, y + 6), if feito then AZUL elseif aceito then rgb(90, 84, 110) else VERDE, function()
+		if feito or not aceito then enviar("contrato") end
+	end)
+end
+
+local verLoja = false
+function Interface.npc(id: string)
+	if not ficha.missao or not podeFechar then return end
+	if Interface.npcAberto ~= id then verLoja = false end
+	Interface.npcAberto = id
+	local c = abrir(nomeNpc(id), OURO, true)
+	if id == "mira" then
+		telaMira(c)
+	elseif id == "kael" then
+		if not verLoja and blocoMissao(c, id, 52) then
+			botao(c, "Ver armas e poções", UDim2.fromOffset(240, 46), UDim2.fromOffset(20, 250), rgb(90, 84, 130), function()
+				verLoja = true
+				Interface.npc(id)
+			end)
+		else
+			lojaArmas(c, 54)
+		end
+	elseif id == "orin" then
+		if not blocoMissao(c, id, 52) then
+			texto(c, "Monstro não falta. O que falta é gente com coragem. Quer trabalho?", UDim2.fromOffset(500, 60), UDim2.fromOffset(20, 60), 16, CLARO, { TextWrapped = true })
+		end
+		telaContrato(c, 246)
+	elseif not blocoMissao(c, id, 52) then
+		local m = Config.Missoes[ficha.missao]
+		local t = if not m then "Você salvou Aurora. Descanse, ou peça mais trabalho ao Orin." elseif m.npc == id then `Ainda falta: {m.texto} ({ficha.mProg}/{m.qtd}).` else PAPO[id] or ""
+		texto(c, t, UDim2.fromOffset(500, 90), UDim2.fromOffset(20, 60), 17, CLARO, { TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		botao(c, "Até logo", UDim2.fromOffset(160, 44), UDim2.fromOffset(360, 270), rgb(90, 84, 130), fechar)
+	end
+end
+
+function Interface.primeira(aoGirar: () -> ())
+	local c = abrir("Quem você vai ser?", OURO, false)
+	texto(c, "Todo mundo que nasce em Aurora gira a roleta. Ela decide sua raça: pode sair um Goblin fraquinho ou um Celestial.", UDim2.fromOffset(500, 48), UDim2.fromOffset(20, 46), 15, CLARO, { TextWrapped = true })
+	for i, r in Config.Racas do
+		local x, y = (i - 1) % 5, (i - 1) // 5
+		local p = painel(c, UDim2.fromOffset(94, 62), UDim2.fromOffset(20 + x * 101, 104 + y * 70), Vector2.zero, { BackgroundColor3 = r.cor:Lerp(FUNDO, 0.62), BackgroundTransparency = 0 })
+		borda(p, r.cor, 1.5)
+		texto(p, r.nome, UDim2.new(1, 0, 0, 24), UDim2.fromOffset(0, 8), 14, CLARO, { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center })
+		texto(p, (tostring(r.chance):gsub("%.", ",")) .. "%", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 32), 14, OURO, { TextXAlignment = Enum.TextXAlignment.Center })
+	end
+	botao(c, "Girar a roleta", UDim2.fromOffset(260, 56), UDim2.fromOffset(140, 256), rgb(224, 150, 40), function()
+		fechar()
+		aoGirar()
+	end).TextSize = 22
+end
+
+function Interface.resultado(id: string, primeira: boolean, aoDecidir: (boolean) -> ())
+	local r = Config.RacaPorId[id]
+	local c = abrir(`{r.nome}!`, r.cor:Lerp(CLARO, 0.2), false)
+	texto(c, `Raça {r.tier:lower()}, chance de {(tostring(r.chance):gsub("%.", ","))}%`, UDim2.fromOffset(500, 24), UDim2.fromOffset(20, 46), 16, OURO, { Font = TITULO })
+	local rank = (ficha.ranks and ficha.ranks[id]) or 0
+	local function medida(y: number, nome: string, v: number)
+		texto(c, nome, UDim2.fromOffset(100, 22), UDim2.fromOffset(20, y), 15, CLARO, { Font = TITULO })
+		local _, e = barra(c, UDim2.fromOffset(300, 14), UDim2.fromOffset(120, y + 4), r.cor)
+		e.Size = UDim2.fromScale(0, 1)
+		Efeitos.anima(e, 0.9, { Size = UDim2.fromScale(math.clamp(v / 3.6, 0.04, 1), 1) }, Enum.EasingStyle.Back)
+		texto(c, `x{string.format("%.2f", v)}`, UDim2.fromOffset(80, 22), UDim2.fromOffset(434, y), 15, OURO, { Font = TITULO })
+	end
+	medida(82, "Vida", r.vida * (1 + rank * r.evo))
+	medida(110, "Dano", r.dano * (1 + rank * r.evo))
+	medida(138, "Velocidade", r.vel)
+	texto(c, `{r.passiva}\nPoder da raça: {r.ult} (nível 10)\nCada despertar soma {math.floor(r.evo * 100 + 0.5)}% de vida e dano`, UDim2.fromOffset(500, 70), UDim2.fromOffset(20, 170), 15, CLARO, { TextWrapped = true })
+	if primeira then
+		botao(c, "Começar a aventura", UDim2.fromOffset(280, 54), UDim2.fromOffset(130, 258), VERDE, function() fechar(); aoDecidir(true) end).TextSize = 20
+	else
+		local velha = Config.RacaPorId[ficha.raca]
+		botao(c, `Virar {r.nome}`, UDim2.fromOffset(235, 54), UDim2.fromOffset(20, 258), VERDE, function() fechar(); aoDecidir(true) end)
+		botao(c, `Continuar {if velha then velha.nome else ""}`, UDim2.fromOffset(235, 54), UDim2.fromOffset(285, 258), rgb(90, 84, 130), function() fechar(); aoDecidir(false) end)
+	end
+end
+
+function Interface.mostrarHud(sim: boolean)
+	gStatus.Visible, gMissao.Visible, gAcao.Visible, gAvisos.Visible = sim, sim, sim, sim
+end
+
+---------------------------------------------------------------- atualização
+function Interface.estado(f: { [string]: any })
+	ficha = f
+	local r = Config.RacaPorId[f.raca]
+	tNivel.Text = tostring(f.nivel)
+	if r then
+		tRaca.Text = `{r.nome} {string.rep("★", f.ranks[r.id] or 0)}`
+		tRaca.TextColor3 = r.cor:Lerp(CLARO, 0.35)
+		corRaca.Color = r.cor
+		local nome = btns.h3.b:FindFirstChild("Nome")
+		if nome and nome:IsA("TextLabel") then nome.Text = r.ult end
+	end
+	Efeitos.anima(eXp, 0.3, { Size = UDim2.fromScale(if f.nivel >= Config.NIVEL_MAX then 1 else math.clamp(f.xp / Regras.xpProximo(f.nivel), 0, 1), 1) })
+	tOuro.Text = `{milhar(f.ouro)} ouro   <font color="#8CF0FF">{f.giros} giros</font>   <font color="#D7A0FF">{f.essencias} ess.</font>`
+	local np = btns.pocao.b:FindFirstChild("Nome")
+	if np and np:IsA("TextLabel") then np.Text = `Poção\n{f.pocoes}` end
+	local m = Config.Missoes[f.missao]
+	if not m then
+		tMTit.Text, tMObj.Text = "Lenda de Aurora", "Campanha completa. Faça contratos com Orin"
+		eMis.Size = UDim2.fromScale(1, 1)
+	else
+		tMTit.Text = m.titulo
+		tMObj.Text = if f.mEstado == "nova" then `Fale com {nomeNpc(m.npc)}` elseif f.mEstado == "pronta" then `Volte para {nomeNpc(m.npc)}` else `{m.texto} ({f.mProg}/{m.qtd})`
+		Efeitos.anima(eMis, 0.25, { Size = UDim2.fromScale(if f.mEstado == "pronta" then 1 else f.mProg / m.qtd, 1) })
+	end
+	local ct = Config.Contratos[f.contrato]
+	tCont.Text = if ct then `Contrato: {Config.Inimigos[ct.alvo].nome} {f.cProg}/{ct.qtd}` else ""
+	-- loja e despertar abertos acompanham a ficha
+	if gJanela.Visible and Interface.npcAberto ~= "" then Interface.npc(Interface.npcAberto) end
+end
+
+function Interface.quadro()
+	atualizarBotoes()
+	local c = Players.LocalPlayer.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if h then
+		eVida.Size = eVida.Size:Lerp(UDim2.fromScale(math.clamp(h.Health / math.max(1, h.MaxHealth), 0, 1), 1), 0.2)
+		tVida.Text = `{milhar(math.max(0, h.Health))} / {milhar(h.MaxHealth)}`
+	end
+end
+
+function Interface.iniciar(mandar: (string, any?) -> ())
+	enviar = mandar
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	for _, t in { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.EmotesMenu } do
+		pcall(function() StarterGui:SetCoreGuiEnabled(t, false) end)
+	end
+	ajustar()
+	local cam = workspace.CurrentCamera
+	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar) end
+	Interface.mostrarHud(false)
+end
+
+return Interface
